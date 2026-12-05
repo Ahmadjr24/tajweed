@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="تفريغ">
+<meta name="theme-color" content="#f4f2ee">
+<title>تفريغ صوتي مباشر</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f4f2ee;--paper:#fff;--ink:#141414;--soft:#8a857c;--rule:#e6e1d8;--red:#d62d20;--warn:#fff1ef}
+@media (prefers-color-scheme:dark){:root{--bg:#121212;--paper:#1c1c1c;--ink:#efece6;--soft:#8f8a82;--rule:#2a2a2a;--red:#ff5a4a;--warn:#2a1715}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:calc(env(safe-area-inset-top) + clamp(18px,4vw,40px)) max(4vw,14px) 140px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;margin:0;font-weight:700}
+.sub{color:var(--soft);margin:4px 0 0;font-size:15px}
+.status{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--soft);white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--soft)}
+.on .dot{background:var(--red);animation:pulse 1.2s ease-in-out infinite}
+.on .status{color:var(--red)}
+@keyframes pulse{50%{opacity:.3}}
+.opts{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:15px;color:var(--soft)}
+select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);font-size:16px}
+.sheet{background:var(--paper);border:1px solid var(--rule);border-radius:14px;min-height:min(60vh,520px);padding:22px clamp(16px,3vw,32px);font:clamp(20px,3.2vw,26px)/2 "Noto Naskh Arabic",serif;background-image:repeating-linear-gradient(to bottom,transparent 0 calc(2em - 1px),var(--rule) calc(2em - 1px) 2em);background-position:0 22px;overflow-wrap:anywhere;white-space:pre-wrap;outline:none}
+.sheet:empty::before{content:attr(data-ph);color:var(--soft)}
+.part{color:var(--soft)}
+.on .part{border-bottom:2px dotted var(--red)}
+.meta{display:flex;justify-content:space-between;gap:10px;color:var(--soft);font-size:13px;margin-top:8px;flex-wrap:wrap}
+.note{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--warn);font-size:15px;display:none}
+.note.show{display:block}
+.bar{position:fixed;inset:auto 0 0 0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-top:1px solid var(--rule);padding:12px max(4vw,14px) calc(12px + env(safe-area-inset-bottom))}
+.bar-in{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.mic{flex:none;width:64px;height:64px;border-radius:50%;border:0;background:var(--ink);color:var(--paper);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+.mic:active{transform:scale(.95)}
+.on .mic{background:var(--red);color:#fff}
+.mic svg{width:28px;height:28px}
+.mic:disabled{opacity:.4}
+.lbl{flex:1;font-size:15px;font-weight:600}
+.ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--rule);background:var(--paper);cursor:pointer;font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>تفريغ صوتي مباشر</h1>
+      <p class="sub">تكلّم بالعربية، والكلمات تظهر وأنت تتكلّم</p>
+    </div>
+    <span class="status" aria-live="polite"><span class="dot"></span><span id="stTxt">جاهز</span></span>
+  </header>
+
+  <label class="opts">اللهجة:
+    <select id="lang">
+      <option value="ar-SA">فصحى / سعودي</option>
+      <option value="ar-SY">سوري</option>
+      <option value="ar-LB">لبناني</option>
+      <option value="ar-JO">أردني</option>
+      <option value="ar-EG">مصري</option>
+      <option value="ar-AE">إماراتي</option>
+      <option value="ar-IQ">عراقي</option>
+      <option value="ar-MA">مغربي</option>
+    </select>
+  </label>
+
+  <div id="sheet" class="sheet" contenteditable="true" spellcheck="false" aria-label="النص المفرّغ" data-ph="اضغط على الميكروفون وابدأ الكلام…"></div>
+  <div class="meta"><span id="count">0 كلمة</span><span>يمكنك تعديل النص بيدك</span></div>
+  <div id="note" class="note" role="alert"></div>
+</div>
+
+<div class="bar">
+  <div class="bar-in">
+    <button id="mic" class="mic" aria-label="ابدأ الاستماع">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <span id="lbl" class="lbl">اضغط للبدء</span>
+    <button id="copy" class="ghost">نسخ</button>
+    <button id="clear" class="ghost">مسح</button>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const sheet=$('sheet'),mic=$('mic'),lbl=$('lbl'),stTxt=$('stTxt'),note=$('note'),count=$('count'),langSel=$('lang');
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+let rec=null,want=false,partEl=null,sessionFinal='';
+
+try{const l=localStorage.getItem('lang');if(l)langSel.value=l}catch(e){}
+langSel.addEventListener('change',()=>{try{localStorage.setItem('lang',langSel.value)}catch(e){};if(want){restart()}});
+
+const showNote=t=>{note.textContent=t;note.classList.toggle('show',!!t)};
+const words=()=>{count.textContent=(sheet.innerText.trim().match(/\S+/g)||[]).length+' كلمة'};
+function ensurePart(){
+  if(!partEl||!sheet.contains(partEl)){partEl=document.createElement('span');partEl.className='part';sheet.appendChild(partEl)}
+  return partEl;
+}
+function setUI(on,txt){
+  document.body.classList.toggle('on',on);
+  stTxt.textContent=txt||(on?'يستمع الآن':'جاهز');
+  lbl.textContent=on?'تكلّم… اضغط للإيقاف':'اضغط للبدء';
+  mic.setAttribute('aria-label',on?'أوقف الاستماع':'ابدأ الاستماع');
+}
+// Commit the session's final text into the sheet as plain text
+function commit(){
+  const p=ensurePart();
+  let t=sessionFinal.trim();
+  if(t){
+    const before=sheet.innerText.replace(p.textContent,'').trim();
+    p.before(document.createTextNode((before?' ':'')+t));
+  }
+  sessionFinal='';p.textContent='';words();
+}
+
+function build(){
+  const r=new SR();
+  r.lang=langSel.value;
+  r.continuous=true;
+  r.interimResults=true;
+  r.maxAlternatives=1;
+  r.onstart=()=>setUI(true);
+  r.onresult=e=>{
+    // Rebuild from the whole result list: robust on iOS Safari, which can re-send results
+    let fin='',int='';
+    for(let i=0;i<e.results.length;i++){
+      const t=e.results[i][0].transcript;
+      if(e.results[i].isFinal)fin+=t+' ';else int+=t;
+    }
+    sessionFinal=fin;
+    ensurePart().textContent=(sheet.innerText.trim()?' ':'')+(fin+int).trim();
+    sheet.scrollIntoView({block:'end',behavior:'smooth'});
+  };
+  r.onerror=e=>{
+    const m={
+      'not-allowed':'تم رفض الوصول إلى الميكروفون. فعّله من إعدادات المتصفح (على الآيفون: الإعدادات ← Safari ← الميكروفون).',
+      'service-not-allowed':'خدمة التعرّف على الكلام غير مفعّلة. على الآيفون: الإعدادات ← عام ← لوحة المفاتيح ← فعّل الإملاء (Dictation)، وتأكد من تفعيل Siri.',
+      'network':'تحتاج إلى اتصال بالإنترنت للتفريغ.',
+      'language-not-supported':'هذه اللهجة غير مدعومة على هذا الجهاز. جرّب «فصحى / سعودي».',
+      'audio-capture':'لم يتم العثور على ميكروفون.'
+    };
+    if(e.error==='no-speech'||e.error==='aborted')return;
+    showNote(m[e.error]||('خطأ: '+e.error));
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='language-not-supported'){want=false}
+  };
+  r.onend=()=>{
+    commit();
+    if(want){setTimeout(()=>{if(want){try{rec=build();rec.start()}catch(err){want=false;setUI(false)}}},150)}
+    else setUI(false);
+  };
+  return r;
+}
+function restart(){if(rec){try{rec.stop()}catch(e){}}}
+
+if(!SR){
+  mic.disabled=true;
+  showNote('هذا المتصفح لا يدعم التعرّف على الكلام. استخدم Safari على الآيفون، أو Chrome على أندرويد والكمبيوتر.');
+}
+
+mic.addEventListener('click',()=>{
+  if(!SR)return;
+  if(want){want=false;setUI(false,'ينهي آخر الكلمات…');try{rec.stop()}catch(e){};return}
+  showNote('');want=true;setUI(true,'يتم التشغيل…');
+  try{rec=build();rec.start()}catch(e){want=false;setUI(false);showNote('تعذّر بدء الاستماع، حاول مرة أخرى.')}
+});
+
+$('copy').addEventListener('click',()=>{
+  const t=sheet.innerText.trim();if(!t)return;
+  navigator.clipboard.writeText(t).then(()=>{$('copy').textContent='تم النسخ';setTimeout(()=>$('copy').textContent='نسخ',1500)})
+  .catch(()=>{const r=document.createRange();r.selectNodeContents(sheet);const s=getSelection();s.removeAllRanges();s.addRange(r);showNote('حدّد النص وانسخه يدوياً.')});
+});
+$('clear').addEventListener('click',()=>{sheet.textContent='';partEl=null;sessionFinal='';words()});
+sheet.addEventListener('input',words);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&want){want=false;try{rec.stop()}catch(e){}}});
+}
+</script>
+</body>
+</html>
