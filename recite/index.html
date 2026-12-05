@@ -163,6 +163,15 @@ let pos=0,errorAt=null,done=false,segStart=0;
 
 function status(t,bad){lbl.textContent=t;lbl.classList.toggle('bad',!!bad)}
 
+/* ---------- Letter matching: compares the device recogniser's words with the expected word ---------- */
+const HARAKAT=/[\u064B-\u0652\u0670\u06D6-\u06ED\u0640]/g;
+function letters(t){
+  t=t.replace(HARAKAT,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ء/g,'').replace(/[^\u0621-\u064A]/g,'');
+  return t.charAt(0)+t.slice(1).replace(/ا/g,'');
+}
+function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function sameWord(L,j){const e=E[j];if(!e||!e.L||!L)return false;return L===e.L||(e.L.length>=5&&lev(L,e.L)<=1)}
+
 /* ---------- Mushaf ---------- */
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function buildMushaf(D){
@@ -178,7 +187,7 @@ function buildMushaf(D){
     }
     a.w.forEach((w,wi)=>{
       const i=E.length;
-      E.push({u:w[0],sp:w[3],nsp:w[4],k:w[5],c:a.c,ai,state:'',errs:0,page:w[1]});
+      E.push({u:w[0],sp:w[3],nsp:w[4],k:w[5],c:a.c,ai,state:'',errs:0,page:w[1],L:letters(w[0])});
       put(w[1],w[2],{t:'w',i});
       if(wi===a.w.length-1)put(w[1],w[2],{t:'end',s:a.end});
     });
@@ -220,7 +229,16 @@ let hidden=true;try{hidden=localStorage.getItem('hidden')!=='0'}catch(e){}
 function setHidden(h){hidden=h;book.classList.toggle('hide',h);$('eye').textContent=h?'إظهار':'إخفاء';try{localStorage.setItem('hidden',h?'1':'0')}catch(e){}}
 $('eye').onclick=()=>setHidden(!hidden);setHidden(hidden);
 
+let failTimer=null,failAt=-1;
+function cancelFail(){if(failTimer){clearTimeout(failTimer);failTimer=null;failAt=-1}}
+// Whisper thinks word j is wrong: wait a moment; if the device recogniser confirms it meanwhile, it's not an error
+function suspectFail(j){
+  if(j>=N||(E[j]&&E[j].state==='ok')||j<pos)return;
+  cancelFail();failAt=j;
+  failTimer=setTimeout(()=>{failTimer=null;if(pos===j&&E[j].state!=='ok'&&!done)fail(j);failAt=-1},speechOn?750:0);
+}
 function accept(from,to){
+  if(failAt>=from&&failAt<to)cancelFail();
   for(let x=from;x<to;x++)E[x].state='ok';
   if(to>pos)pos=to;
   if(errorAt!==null&&errorAt<to){errorAt=null;status(listening?'أستمع…':'اضغط للمتابعة')}
@@ -249,7 +267,7 @@ function jump(c){
   const pg=new Set(E.slice(s,e).map(x=>x.page));
   book.querySelectorAll('.page').forEach(el=>{el.hidden=!pg.has(+el.id.slice(1))});
   for(let x=0;x<N;x++){E[x].state='';E[x].errs=0}
-  pos=s;errorAt=null;done=false;segStart=s;paint();
+  cancelFail();pos=s;errorAt=null;done=false;segStart=s;paint();speechDone=0;
   $('next').style.display='none';
   $('ttlName').textContent=String(c).padStart(3,'0');$('ttlSub').textContent=`${c}. ${CH[c][1]}`;
   document.title=`${NAMES_AR[c]} — تسميع`;
@@ -416,6 +434,8 @@ self.onmessage=async e=>{
       const h=await encode(new Float32Array(16000));await verify(h,[tok.encode('\\u0628\\u0650\\u0633\\u0652\\u0645\\u0650',{add_special_tokens:false})]);
       self.postMessage({type:'ready',backend,gpuMs:self.__gpuMs});
     }catch(err){self.postMessage({type:'error',msg:String(err&&err.message||err)})}
+  }else if(m.type==='decode'){
+    self.postMessage({type:'decoded',texts:m.words.map(t=>tok.decode(t,{skip_special_tokens:true}).trim())});
   }else if(m.type==='check'){
     try{
       const t0=performance.now();
@@ -444,7 +464,9 @@ function startWorker(){
       if(m.status==='init'){status('تهيئة النموذج…');bar.style.width='100%'}
       else if(m.total){bar.style.width=(100*m.loaded/m.total).toFixed(1)+'%';status(`تحميل النموذج ${(m.loaded/1e6).toFixed(0)} / ${(m.total/1e6).toFixed(0)} م.ب`)}
     }else if(m.type==='ready'){
-      ready=true;window.__backend=m.backend;bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
+      ready=true;window.__backend=m.backend;if(dataReady)worker.postMessage({type:'decode',words:E.map(e=>e.sp)});bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
+    }else if(m.type==='decoded'){
+      m.texts.forEach((t,i)=>{const L=letters(t.replace(/\s+/g,''));if(L&&E[i])E[i].L=L});
     }else if(m.type==='error'){
       status('تعذّر تحميل النموذج',true);console.error(m.msg);
     }else if(m.type==='result'){
@@ -461,16 +483,16 @@ function handle(m){
   const s=m.start;
   if(!m.final){
     const upto=s+(m.ended?m.matched:Math.max(0,m.matched-1));
-    if(s<=pos&&upto>pos&&(errorAt===null||s===errorAt))accept(pos,upto);
+    if(s<=pos&&upto>pos&&(errorAt===null||s===errorAt)){whisperHits+=upto-pos;accept(pos,upto)}
     return;
   }
   const j=s+m.matched;
   // the reciter stopped (said nothing more) rather than saying a wrong word:
   // at an ayah end or a waqf sign stopping is always fine; elsewhere when the model gives any real chance of "ended"
   const stopped=m.ended||m.full||canStop(j)||m.pEnd>0.001;
-  if(m.matched===0&&!(stopped&&j===pos&&m.pEnd>0.001)){fail(pos);return}
+  if(m.matched===0){if(!(stopped&&m.pEnd>0.001))suspectFail(s);return}
   accept(s,j);
-  if(!stopped)fail(j);
+  if(!stopped)suspectFail(j);
 }
 const WAQF=/[\u06D6-\u06DC]/;
 function canStop(j){return j>=N||j===surahStart[E[j].c]||(j>0&&(E[j].ai!==E[j-1].ai||WAQF.test(E[j-1].u)))}
@@ -488,11 +510,41 @@ function dbg(m){
   if(!dbgEl){dbgEl=document.createElement('div');dbgEl.style.cssText='position:fixed;top:calc(env(safe-area-inset-top) + 60px);left:8px;z-index:9;background:#000c;color:#9f9;font:12px ui-monospace,monospace;padding:6px 8px;border-radius:8px;direction:ltr;pointer-events:none';document.body.append(dbgEl)}
   dbgMs.push(m.ms);if(dbgMs.length>20)dbgMs.shift();
   const avg=dbgMs.reduce((a,b)=>a+b,0)/dbgMs.length;
-  dbgEl.textContent=`${window.__backend} | last ${Math.round(m.ms)} ms (enc ${m.t?m.t[0]:'-'} + check ${m.t?m.t[1]:'-'}) | avg ${Math.round(avg)} ms | ${m.final?'final':'live'}`;
+  dbgEl.dataset.w=`${window.__backend} | last ${Math.round(m.ms)} ms (enc ${m.t?m.t[0]:'-'} + check ${m.t?m.t[1]:'-'}) | avg ${Math.round(avg)} ms | ${m.final?'final':'live'}`;
+  dbgDraw();
 }
+function dbgSpeech(ws){if(!dbgEl)dbg({ms:0});dbgEl.dataset.s=ws.slice(-4).join(' ');dbgDraw()}
+function dbgDraw(){dbgEl.textContent=`${dbgEl.dataset.w||''}\nspeech: ${speechBroken?'off':speechOn?'on':'idle'} | words by speech ${speechHits}, by whisper ${whisperHits}\nheard: ${dbgEl.dataset.s||''}`;dbgEl.style.whiteSpace='pre'}
+/* ---------- Device speech recogniser: fast confirmations alongside Whisper (never marks errors) ---------- */
+const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,recOn=false,speechOn=false,speechBroken=!SRC,speechDone=0,speechHits=0,whisperHits=0;
+function startSpeech(){
+  if(speechBroken||recOn||!listening)return;
+  try{
+    rec=new SRC();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
+    speechDone=0;
+    rec.onresult=e=>{const ws=[];let lastFinal=true;for(let i=0;i<e.results.length;i++){ws.push(...e.results[i][0].transcript.trim().split(/\s+/).filter(Boolean));lastFinal=e.results[i].isFinal}onSpeech(ws,lastFinal)};
+    rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){speechBroken=true;speechOn=false}};
+    rec.onend=()=>{recOn=false;if(listening&&!speechBroken)setTimeout(startSpeech,120)};
+    rec.start();recOn=true;speechOn=true;
+  }catch(e){speechBroken=true;speechOn=false}
+}
+function stopSpeech(){try{if(rec){rec.onend=null;rec.abort()}}catch(e){}recOn=false;rec=null}
+// words heard so far in this recognition session; the last one may still be half spoken unless final
+function onSpeech(ws,lastFinal){
+  if(cur==null||done)return;
+  const lim=lastFinal?ws.length:ws.length-1;
+  for(let k=speechDone;k<lim;k++){
+    if(pos>=surahEnd[cur])break;
+    const L=letters(ws[k]);speechDone=k+1;
+    if(L&&sameWord(L,pos)){speechHits++;accept(pos,pos+1)}
+  }
+  if(DEBUG)dbgSpeech(ws);
+}
+
 /* ---------- Microphone + voice activity detection ---------- */
 const SR=16000;
-let ctx,stream,node,src,listening=false;
+let ctx,stream,node,src,listening=false,lastChunk=0,watch=null;
 let seg=[],segLen=0,speaking=false,silentMs=0,pre=[],preLen=0,noise=0.004,lastCheck=0;
 const workletSrc=`class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',P);`;
 function resample(buf,rate){
@@ -532,8 +584,14 @@ async function startListening(){
   try{ctx=new AudioContext({sampleRate:SR})}catch(e){ctx=new AudioContext()}
   await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletSrc],{type:'text/javascript'})));
   src=ctx.createMediaStreamSource(stream);node=new AudioWorkletNode(ctx,'cap');
-  node.port.onmessage=e=>onChunk(e.data);src.connect(node);
+  node.port.onmessage=e=>{lastChunk=performance.now();onChunk(e.data)};src.connect(node);
   listening=true;document.body.classList.add('listening');
+  lastChunk=performance.now();startSpeech();
+  clearInterval(watch);watch=setInterval(()=>{
+    if(!listening)return;
+    // if starting the device recogniser stopped our own microphone stream, give the mic back to Whisper
+    if(performance.now()-lastChunk>1500&&recOn){speechBroken=true;speechOn=false;stopSpeech();try{ctx.resume()}catch(e){}}
+  },500);
   if(done)jump(cur);
   status(errorAt!==null?'خطأ — اقرأ الكلمة الحمراء':'أستمع…',errorAt!==null);
   micBtn.setAttribute('aria-label','أوقف');
@@ -541,7 +599,7 @@ async function startListening(){
 function stopListening(){
   if(!listening)return;
   if(speaking)endSegment();
-  listening=false;document.body.classList.remove('listening');
+  listening=false;document.body.classList.remove('listening');stopSpeech();clearInterval(watch);
   try{src.disconnect();node.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close()}catch(e){}
   if(!done)status('متوقف — اضغط للمتابعة');
   micBtn.setAttribute('aria-label','ابدأ التسميع');
@@ -552,7 +610,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListeni
 /* ---------- Start ---------- */
 fetch('data/juz30.json').then(r=>r.json()).then(D=>{
   document.fonts.load('20px Hafs').catch(()=>{}).then(()=>{
-    buildMushaf(D);dataReady=true;route();
+    buildMushaf(D);dataReady=true;route();if(ready)worker.postMessage({type:'decode',words:E.map(e=>e.sp)});
   });
 }).catch(()=>{book.textContent='تعذّر تحميل المصحف'});
 if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدعوم',true);else startWorker();
@@ -561,6 +619,7 @@ if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدع
 window.__check=(a,f,start)=>{if(ready&&!busy){segStart=start??pos;send(a,f,segStart)}};
 window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
 window.__jump=c=>{location.hash='#surah-'+c};
+window.__speech=(ws,f,fresh)=>{speechOn=true;if(fresh)speechDone=0;onSpeech(ws,f)};window.__hits=()=>({speechHits,whisperHits});
 }
 </script>
 </body>
