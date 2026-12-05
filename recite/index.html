@@ -5,66 +5,74 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1c1c1e">
-<title>تسميع — الفاتحة</title>
+<title>تسميع — جزء عمّ</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
 <style>
 @font-face{font-family:"Hafs";src:url(fonts/UthmanicHafs.woff2) format("woff2");font-display:block}
 @font-face{font-family:"SurahNames";src:url(fonts/SurahNames.woff2) format("woff2");font-display:block}
-:root{--bg:#1c1c1e;--ink:#f2f2f2;--dim:#8e8e93;--line:#3a3a3c;--err:#ff453a;--panel:#2c2c2e}
+:root{--bg:#1c1c1e;--ink:#f2f2f2;--dim:#8e8e93;--line:#3a3a3c;--err:#ff453a;--panel:#2c2c2e;--fs:24px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;padding-bottom:calc(110px + env(safe-area-inset-bottom));overflow-x:clip}
-button{font:inherit;color:inherit}
+button,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.page{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 18px 0}
-.run{display:flex;justify-content:space-between;direction:ltr;color:var(--dim);font-size:clamp(15px,3.6vw,20px);margin:4px 2px 18px}
-.banner{position:relative;height:clamp(58px,13vw,84px);margin:8px 0 18px}
-.banner svg{position:absolute;inset:0;width:100%;height:100%}
-.banner .name{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:clamp(30px,8vw,52px);line-height:1;direction:ltr}
-.mushaf{font-family:"Hafs",serif;font-size:clamp(26px,6.6vw,40px);line-height:2.15;text-align:justify;text-align-last:center;word-spacing:.04em}
-.w{border-radius:6px;padding:0 1px;transition:color .2s,background .2s}
-.mushaf.hide .w{color:transparent}
-.mushaf.hide .w.ok{color:var(--ink)}
-.w.err,.mushaf.hide .w.err{color:var(--err);background:rgba(255,69,58,.14)}
-.num{color:var(--dim);font-size:.95em;margin:0 .08em}
-.pg{display:flex;justify-content:center;margin:22px 0 8px}
-.pg span{border:1px solid var(--line);border-radius:999px;padding:2px 22px;font-size:20px;direction:ltr}
+.top{position:sticky;top:0;z-index:5;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 8px) 16px 8px;border-bottom:1px solid var(--line)}
+.top-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.top select{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px}
+
+.book{max-width:640px;margin:0 auto;padding:0 14px}
+.page{padding:18px 0 8px;border-bottom:1px solid #2a2a2c}
+.run{display:flex;justify-content:space-between;direction:ltr;color:var(--dim);font-size:15px;margin:0 2px 10px}
+.lines{font-family:"Hafs",serif;font-size:var(--fs)}
+.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:2.05em}
+.ln.c{justify-content:center;gap:.28em}
+.measure .ln{justify-content:flex-start;gap:.22em}
+.w{border-radius:5px;transition:color .2s,background .2s}
+.hide .w{color:transparent}
+.hide .w.ok{color:var(--ink)}
+.w.err,.hide .w.err{color:var(--err);background:rgba(255,69,58,.14)}
+.num{color:var(--dim)}
+.ban{position:relative;height:2.05em}
+.ban svg{position:absolute;inset:.18em 0;width:100%;height:calc(100% - .36em)}
+.ban .nm{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:1.25em;direction:ltr;line-height:1}
+.bas{justify-content:center}
+.pgn{display:flex;justify-content:center;margin:12px 0 6px}
+.pgn span{border:1px solid var(--line);border-radius:999px;padding:1px 18px;font-size:16px;direction:ltr;color:var(--dim)}
 </style>
 </head>
 <body>
-<main class="page">
-  <div class="run"><span>Al-Fātiḥah</span><span>Juz 1</span></div>
-  <div class="banner" aria-label="سورة الفاتحة">
-    <svg viewBox="0 0 700 80" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <pattern id="orn" width="40" height="40" patternUnits="userSpaceOnUse">
-          <g fill="none" stroke="#6e6e73" stroke-width="1.2">
-            <circle cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="3.5"/>
-            <path d="M20 4q8 8 0 16q-8-8 0-16M20 36q8-8 0-16q-8 8 0 16M4 20q8-8 16 0q-8 8-16 0M36 20q-8-8-16 0q8 8 16 0"/>
-          </g>
-        </pattern>
-      </defs>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="orn" width="40" height="40" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="#6e6e73" stroke-width="1.2"><circle cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="3.5"/>
+      <path d="M20 4q8 8 0 16q-8-8 0-16M20 36q8-8 0-16q-8 8 0 16M4 20q8-8 16 0q-8 8-16 0M36 20q-8-8-16 0q8 8 16 0"/></g>
+    </pattern>
+    <symbol id="banner" viewBox="0 0 700 80" preserveAspectRatio="none">
       <rect x="2" y="2" width="696" height="76" rx="8" fill="#232325" stroke="#6e6e73" stroke-width="2"/>
       <rect x="8" y="8" width="684" height="64" rx="5" fill="none" stroke="#4a4a4e" stroke-width="1"/>
-      <rect x="12" y="12" width="190" height="56" fill="url(#orn)" opacity=".9"/>
-      <rect x="498" y="12" width="190" height="56" fill="url(#orn)" opacity=".9"/>
+      <rect x="12" y="12" width="190" height="56" fill="url(#orn)"/>
+      <rect x="498" y="12" width="190" height="56" fill="url(#orn)"/>
       <path d="M200 40 L232 12 H468 L500 40 L468 68 H232 Z" fill="#1c1c1e" stroke="#8e8e93" stroke-width="1.6"/>
       <path d="M210 40 L238 17 H462 L490 40 L462 63 H238 Z" fill="none" stroke="#4a4a4e" stroke-width="1"/>
-    </svg>
-    <div class="name">surah001</div>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <select id="sura" aria-label="السورة"></select>
   </div>
-  <div id="mushaf" class="mushaf hide"></div>
-  <div class="pg"><span>1</span></div>
-</main>
+</header>
+<main class="book hide" id="book"><p style="text-align:center;color:var(--dim);margin-top:40px">جارٍ تحميل المصحف…</p></main>
 
 <style>
-.dock{position:fixed;inset:auto 0 0 0;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
-.prog{position:absolute;inset:-1px 0 auto 0;height:2px;background:transparent}
+.dock{position:fixed;inset:auto 0 0 0;z-index:5;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.prog{position:absolute;inset:-1px 0 auto 0;height:2px}
 .prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
-.dock-in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:12px}
-.mic{flex:none;width:64px;height:64px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer;position:relative}
+.dock-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.mic{flex:none;width:62px;height:62px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer;position:relative}
 .mic svg{width:28px;height:28px}
 .mic:disabled{opacity:.35;cursor:wait}
 .listening .mic{background:var(--err);color:#fff}
@@ -72,7 +80,7 @@ button{font:inherit;color:inherit}
 .listening .mic::after{opacity:.6}
 .lbl{flex:1;font-size:15px;font-weight:600}
 .lbl.bad{color:var(--err)}
-.ghost{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px}
+.ghost{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px}
 </style>
 <div class="dock">
   <div class="prog"><i id="bar"></i></div>
@@ -88,61 +96,133 @@ button{font:inherit;color:inherit}
 
 <script>
 {
-/* Al-Fatiha. Each word: [Uthmani (KFGQPC Hafs) for display, the model's own spelling used for checking] */
-const SURAH=[
- {end:"١",w:[["بِسۡمِ","\u0628\u0650\u0633\u0652\u0645\u0650"],["ٱللَّهِ","\u0627\u0644\u0644\u0651\u064e\u0647\u0650"],["ٱلرَّحۡمَٰنِ","\u0627\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0646\u0650"],["ٱلرَّحِيمِ","\u0627\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650"]]},
- {end:"٢",w:[["ٱلۡحَمۡدُ","\u0627\u0644\u0652\u062d\u064e\u0645\u0652\u062f\u064f"],["لِلَّهِ","\u0644\u0650\u0644\u0651\u064e\u0647\u0650"],["رَبِّ","\u0631\u064e\u0628\u0651\u0650"],["ٱلۡعَٰلَمِينَ","\u0627\u0644\u0652\u0639\u064e\u0627\u0644\u064e\u0645\u0650\u064a\u0646\u064e"]]},
- {end:"٣",w:[["ٱلرَّحۡمَٰنِ","\u0627\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0646\u0650"],["ٱلرَّحِيمِ","\u0627\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650"]]},
- {end:"٤",w:[["مَٰلِكِ","\u0645\u064e\u0627\u0644\u0650\u0643\u0650"],["يَوۡمِ","\u064a\u064e\u0648\u0652\u0645\u0650"],["ٱلدِّينِ","\u0627\u0644\u062f\u0651\u0650\u064a\u0646\u0650"]]},
- {end:"٥",w:[["إِيَّاكَ","\u0625\u0650\u064a\u0651\u064e\u0627\u0643\u064e"],["نَعۡبُدُ","\u0646\u064e\u0639\u0652\u0628\u064f\u062f\u064f"],["وَإِيَّاكَ","\u0648\u064e\u0625\u0650\u064a\u0651\u064e\u0627\u0643\u064e"],["نَسۡتَعِينُ","\u0646\u064e\u0633\u0652\u062a\u064e\u0639\u0650\u064a\u0646\u064f"]]},
- {end:"٦",w:[["ٱهۡدِنَا","\u0627\u0647\u0652\u062f\u0650\u0646\u064e\u0627"],["ٱلصِّرَٰطَ","\u0627\u0644\u0635\u0651\u0650\u0631\u064e\u0627\u0637\u064e"],["ٱلۡمُسۡتَقِيمَ","\u0627\u0644\u0652\u0645\u064f\u0633\u0652\u062a\u064e\u0642\u0650\u064a\u0645\u064e"]]},
- {end:"٧",w:[["صِرَٰطَ","\u0635\u0650\u0631\u064e\u0627\u0637\u064e"],["ٱلَّذِينَ","\u0627\u0644\u0651\u064e\u0630\u0650\u064a\u0646\u064e"],["أَنۡعَمۡتَ","\u0623\u064e\u0646\u0652\u0639\u064e\u0645\u0652\u062a\u064e"],["عَلَيۡهِمۡ","\u0639\u064e\u0644\u064e\u064a\u0652\u0647\u0650\u0645\u0652"],["غَيۡرِ","\u063a\u064e\u064a\u0652\u0631\u0650"],["ٱلۡمَغۡضُوبِ","\u0627\u0644\u0652\u0645\u064e\u063a\u0652\u0636\u064f\u0648\u0628\u0650"],["عَلَيۡهِمۡ","\u0639\u064e\u0644\u064e\u064a\u0652\u0647\u0650\u0645\u0652"],["وَلَا","\u0648\u064e\u0644\u064e\u0627"],["ٱلضَّآلِّينَ","\u0627\u0644\u0636\u0651\u064e\u0627\u0644\u0651\u0650\u064a\u0646\u064e"]]}
-];
+const NAMES_AR={"78": "\u0627\u0644\u0646\u0628\u0625", "79": "\u0627\u0644\u0646\u0627\u0632\u0639\u0627\u062a", "80": "\u0639\u0628\u0633", "81": "\u0627\u0644\u062a\u0643\u0648\u064a\u0631", "82": "\u0627\u0644\u0625\u0646\u0641\u0637\u0627\u0631", "83": "\u0627\u0644\u0645\u0637\u0641\u0641\u064a\u0646", "84": "\u0627\u0644\u0625\u0646\u0634\u0642\u0627\u0642", "85": "\u0627\u0644\u0628\u0631\u0648\u062c", "86": "\u0627\u0644\u0637\u0627\u0631\u0642", "87": "\u0627\u0644\u0623\u0639\u0644\u0649", "88": "\u0627\u0644\u063a\u0627\u0634\u064a\u0629", "89": "\u0627\u0644\u0641\u062c\u0631", "90": "\u0627\u0644\u0628\u0644\u062f", "91": "\u0627\u0644\u0634\u0645\u0633", "92": "\u0627\u0644\u0644\u064a\u0644", "93": "\u0627\u0644\u0636\u062d\u0649", "94": "\u0627\u0644\u0634\u0631\u062d", "95": "\u0627\u0644\u062a\u064a\u0646", "96": "\u0627\u0644\u0639\u0644\u0642", "97": "\u0627\u0644\u0642\u062f\u0631", "98": "\u0627\u0644\u0628\u064a\u0646\u0629", "99": "\u0627\u0644\u0632\u0644\u0632\u0644\u0629", "100": "\u0627\u0644\u0639\u0627\u062f\u064a\u0627\u062a", "101": "\u0627\u0644\u0642\u0627\u0631\u0639\u0629", "102": "\u0627\u0644\u062a\u0643\u0627\u062b\u0631", "103": "\u0627\u0644\u0639\u0635\u0631", "104": "\u0627\u0644\u0647\u0645\u0632\u0629", "105": "\u0627\u0644\u0641\u064a\u0644", "106": "\u0642\u0631\u064a\u0634", "107": "\u0627\u0644\u0645\u0627\u0639\u0648\u0646", "108": "\u0627\u0644\u0643\u0648\u062b\u0631", "109": "\u0627\u0644\u0643\u0627\u0641\u0631\u0648\u0646", "110": "\u0627\u0644\u0646\u0635\u0631", "111": "\u0627\u0644\u0645\u0633\u062f", "112": "\u0627\u0644\u0625\u062e\u0644\u0627\u0635", "113": "\u0627\u0644\u0641\u0644\u0642", "114": "\u0627\u0644\u0646\u0627\u0633", "1": "\u0627\u0644\u0641\u0627\u062a\u062d\u0629"};
+const NAMES_EN={"1": "Al-Fatihah", "78": "An-Naba", "79": "An-Nazi'at", "80": "'Abasa", "81": "At-Takwir", "82": "Al-Infitar", "83": "Al-Mutaffifin", "84": "Al-Inshiqaq", "85": "Al-Buruj", "86": "At-Tariq", "87": "Al-A'la", "88": "Al-Ghashiyah", "89": "Al-Fajr", "90": "Al-Balad", "91": "Ash-Shams", "92": "Al-Layl", "93": "Ad-Duhaa", "94": "Ash-Sharh", "95": "At-Tin", "96": "Al-'Alaq", "97": "Al-Qadr", "98": "Al-Bayyinah", "99": "Az-Zalzalah", "100": "Al-'Adiyat", "101": "Al-Qari'ah", "102": "At-Takathur", "103": "Al-'Asr", "104": "Al-Humazah", "105": "Al-Fil", "106": "Quraysh", "107": "Al-Ma'un", "108": "Al-Kawthar", "109": "Al-Kafirun", "110": "An-Nasr", "111": "Al-Masad", "112": "Al-Ikhlas", "113": "Al-Falaq", "114": "An-Nas"};
+const BASMALA=["\u0628\u0650\u0633\u0652\u0645\u0650","\u0627\u0644\u0644\u0651\u064e\u0647\u0650","\u0627\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0646\u0650","\u0627\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650"];
+const ISTI=["\u0623\u064e\u0639\u064f\u0648\u0630\u064f","\u0628\u0650\u0627\u0644\u0644\u0651\u064e\u0647\u0650","\u0645\u0650\u0646\u064e","\u0627\u0644\u0634\u0651\u064e\u064a\u0652\u0637\u064e\u0627\u0646\u0650","\u0627\u0644\u0631\u0651\u064e\u062c\u0650\u064a\u0645\u0650"];
 
-/* ---------- Mushaf ---------- */
-const E=[],$=id=>document.getElementById(id);
-const mushaf=$('mushaf');
-let html='';
-SURAH.forEach((a,ai)=>{
-  a.w.forEach(([u,s])=>{const i=E.length;E.push({u,s,ayah:ai,state:'',errs:0});html+=`<span class="w" id="w${i}">${u}</span> `});
-  html+=`<span class="num">${a.end}</span> `;
-});
-mushaf.innerHTML=html;
-const N=E.length;
-const lbl=$('lbl'),bar=$('bar'),micBtn=$('mic');
-
+const $=id=>document.getElementById(id);
+const book=$('book'),lbl=$('lbl'),bar=$('bar'),micBtn=$('mic'),sel=$('sura');
+const BASMALA_UTH='بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
+let E=[],N=0,surahStart={},surahEnd={},ready=false,dataReady=false;
 let pos=0,errorAt=null,done=false,segStart=0;
-function paint(){for(let i=0;i<N;i++){const c='w'+(E[i].state?' '+E[i].state:'');const el=$('w'+i);if(el.className!==c)el.className=c}}
+
 function status(t,bad){lbl.textContent=t;lbl.classList.toggle('bad',!!bad)}
 
+/* ---------- Mushaf ---------- */
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function buildMushaf(D){
+  const pages=new Map(); // page -> line -> items
+  const put=(p,l,item)=>{if(!pages.has(p))pages.set(p,new Map());const m=pages.get(p);if(!m.has(l))m.set(l,[]);m.get(l).push(item)};
+  D.forEach((a,ai)=>{
+    if(a.v===1){
+      surahStart[a.c]=E.length;
+      const p=a.w[0][1],l=a.w[0][2],g=p*15+(l-1);
+      const slot=k=>[Math.floor(k/15),k%15+1];
+      if(a.c===1){put(...slot(g-1),{t:'ban',c:a.c})}
+      else{put(...slot(g-2),{t:'ban',c:a.c});put(...slot(g-1),{t:'bas'})}
+    }
+    a.w.forEach((w,wi)=>{
+      const i=E.length;
+      E.push({u:w[0],sp:w[3],nsp:w[4],k:w[5],c:a.c,ai,state:'',errs:0,page:w[1]});
+      put(w[1],w[2],{t:'w',i});
+      if(wi===a.w.length-1)put(w[1],w[2],{t:'end',s:a.end});
+    });
+    surahEnd[a.c]=E.length;
+  });
+  N=E.length;
+  let html='';
+  for(const p of [...pages.keys()].sort((x,y)=>x-y)){
+    const lines=pages.get(p);
+    const sur=[...new Set(E.filter(e=>e.page===p).map(e=>e.c))];
+    html+=`<section class="page" id="p${p}"><div class="run"><span>${esc(sur.map(c=>NAMES_EN[c]).join(' and '))}</span><span>Juz ${p<=21?1:30}</span></div><div class="lines">`;
+    for(let l=1;l<=15;l++){
+      const it=lines.get(l);if(!it)continue;
+      if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');html+=`<div class="ban"><svg><use href="#banner"/></svg><div class="nm">surah${n}</div></div>`;continue}
+      if(it[0].t==='bas'){html+=`<div class="ln bas">${BASMALA_UTH}</div>`;continue}
+      html+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="w" id="w${x.i}">${esc(E[x.i].u)}</span>`:`<span class="num">${esc(x.s)}</span>`).join('')+'</div>';
+    }
+    html+=`</div><div class="pgn"><span>${p}</span></div></section>`;
+  }
+  book.innerHTML=html;
+  sel.innerHTML=Object.keys(surahStart).map(Number).sort((a,b)=>a-b).map(c=>`<option value="${c}">${c===1?'':c+' · '}سورة ${esc(NAMES_AR[c])}</option>`).join('');
+  fit();
+}
+// size the script so the longest line fills the width; short lines (surah ends) are centred
+function fit(){
+  const lines=[...book.querySelectorAll('.ln:not(.bas)')];if(!lines.length)return;
+  book.style.setProperty('--fs','20px');book.classList.add('measure');
+  let max=0;const wd=lines.map(el=>{const w=el.scrollWidth;if(w>max)max=w;return w});
+  book.classList.remove('measure');
+  const avail=book.querySelector('.lines').clientWidth;
+  const fs=Math.max(14,Math.min(40,20*avail/max*0.99));
+  book.style.setProperty('--fs',fs.toFixed(2)+'px');
+  lines.forEach((el,i)=>el.classList.toggle('c',wd[i]<max*0.72));
+}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,150)});
+
+function paint(from=0,to=N){for(let i=from;i<to;i++){const c='w'+(E[i].state?' '+E[i].state:'');const el=$('w'+i);if(el&&el.className!==c)el.className=c}}
+function reveal(i){const el=$('w'+i);if(!el)return;const r=el.getBoundingClientRect();if(r.bottom>innerHeight-130||r.top<70)el.scrollIntoView({block:'center',behavior:'smooth'})}
+
 let hidden=true;try{hidden=localStorage.getItem('hidden')!=='0'}catch(e){}
-function setHidden(h){hidden=h;mushaf.classList.toggle('hide',h);$('eye').textContent=h?'إظهار':'إخفاء';try{localStorage.setItem('hidden',h?'1':'0')}catch(e){}}
+function setHidden(h){hidden=h;book.classList.toggle('hide',h);$('eye').textContent=h?'إظهار':'إخفاء';try{localStorage.setItem('hidden',h?'1':'0')}catch(e){}}
 $('eye').onclick=()=>setHidden(!hidden);setHidden(hidden);
 
-function accept(from,to){ // words [from,to) recited correctly
+function accept(from,to){
   for(let x=from;x<to;x++)E[x].state='ok';
   if(to>pos)pos=to;
   if(errorAt!==null&&errorAt<to){errorAt=null;status(listening?'أستمع…':'اضغط للمتابعة')}
-  paint();
+  paint(Math.min(from,pos),Math.min(N,to+1));
+  if(to>0)reveal(to-1);
+  if(E[pos-1]&&pos<N&&E[pos].c!==E[pos-1].c){sel.value=E[pos].c}
   if(pos>=N)finish();
 }
 function fail(j){
+  if(j>=N)return;
   if(errorAt!==j)E[j].errs++;
   errorAt=j;pos=j;E[j].state='err';
-  for(let x=j+1;x<N;x++)if(E[x].state)E[x].state='';
-  paint();status('خطأ — اقرأ الكلمة الحمراء',true);
-  $('w'+j).scrollIntoView({block:'center',behavior:'smooth'});
+  const end=surahEnd[E[j].c];for(let x=j+1;x<end;x++)if(E[x].state)E[x].state='';
+  paint(j,end);status('خطأ — اقرأ الكلمة الحمراء',true);reveal(j);
 }
 function finish(){
   done=true;stopListening();
-  E.forEach(e=>{if(!e.state)e.state='ok'});paint();
   const n=E.filter(e=>e.errs>0).length;
-  status(n?`أتممتَ السورة — ${n} ${n<=10?'أخطاء':'خطأ'}`:'ما شاء الله — أتممتَ السورة دون أخطاء');
+  status(n?`انتهى الجزء — ${n} ${n<=10?'أخطاء':'خطأ'}`:'ما شاء الله — أتممتَ دون أخطاء');
 }
-function restart(){E.forEach(e=>{e.state='';e.errs=0});pos=0;errorAt=null;done=false;paint();status(ready?(listening?'أستمع…':'اضغط وابدأ القراءة'):lbl.textContent)}
-$('restart').onclick=restart;
+function jump(c){
+  const s=surahStart[c],e=N;
+  for(let x=s;x<e;x++){E[x].state='';E[x].errs=0}
+  pos=s;errorAt=null;done=false;segStart=s;paint(s,e);sel.value=c;try{localStorage.setItem('sura',c)}catch(x){}
+  $('w'+s).closest('.page').scrollIntoView({block:'start'});
+  scrollBy(0,-60);
+  status(ready?(listening?'أستمع…':'اضغط وابدأ القراءة'):lbl.textContent);
+}
+sel.onchange=()=>jump(+sel.value);
+$('restart').onclick=()=>jump(E[Math.min(pos,N-1)].c);
 
-/* ---------- Model worker: Quran Whisper, checks audio against the expected words in one pass ---------- */
+/* ---------- What the reciter might be saying from `start`: word windows sized to the audio ---------- */
+function cands(start,final,dur){
+  if(start>=N)return [];
+  const c=E[start].c,end=surahEnd[c];
+  const n=Math.max(6,Math.ceil(dur*3.5)+3);
+  const ws=i=>E.slice(i,Math.min(end,i+n)).map(e=>[e.sp,e.nsp,e.k]);
+  const out=[];
+  const atStart=start===surahStart[c]&&c!==1&&c!==9;
+  if(atStart){out.push({start,pre:BASMALA,ws:ws(start)});out.push({start,ws:ws(start)})}
+  else out.push({start,ws:ws(start)});
+  if(!final)return out;
+  out.push({start,pre:ISTI.concat(atStart?BASMALA:[]),ws:ws(start)});
+  if(atStart)out.push({start,pre:ISTI,ws:ws(start)});
+  // went back to an earlier ayah of this surah
+  const seen=new Set([start]);let k=0;
+  for(let a=E[start].ai;a>=0&&k<4;a--){
+    const i=E.findIndex(e=>e.ai===a);if(i<surahStart[c])break;
+    if(!seen.has(i)){seen.add(i);out.push({start:i,ws:ws(i)});k++}
+  }
+  return out;
+}
+
+/* ---------- Model worker ---------- */
 const BASE=new URL('models/',location.href).href;
 const workerSrc=`
 import {AutoTokenizer, AutoProcessor, env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
@@ -172,28 +252,43 @@ async function encode(audio){
   const sl=new Float32Array(80*n);for(let r=0;r<80;r++)sl.set(x.data.subarray(r*F,r*F+n),r*n);
   return (await enc.run({input_features:new ort.Tensor('float32',sl,[1,80,n])})).last_hidden_state;
 }
+const vcache=new Map();
+function isVowel(id){if(!vcache.has(id))vcache.set(id,/^[\u064B-\u0652]+$/.test(tok.decode([id])));return vcache.get(id)}
 function probAt(d,V,row,t){const o=row*V;let m=-Infinity,am=0;for(let i=0;i<V;i++){const v=d[o+i];if(v>m){m=v;am=i}}let s=0;for(let i=0;i<V;i++)s+=Math.exp(d[o+i]-m);return {p:Math.exp(d[o+t]-m)/s,arg:am}}
-// one decoder pass over the expected words: how many did the reciter say, and did they stop there?
-async function verify(h,words){
-  const wt=words.map((w,i)=>wordTokens(w,i===0));
+// one decoder pass over the expected words (token ids): how many did the reciter say, and did they stop there?
+async function verify(h,wt){
+  let tot=PROMPT.length,k=0;while(k<wt.length&&tot+wt[k].length<=440){tot+=wt[k].length;k++}
+  const full=k===wt.length;wt=wt.slice(0,k);
   const ids=PROMPT.concat(...wt);
   const out=await dec.run({input_ids:new ort.Tensor('int64',BigInt64Array.from(ids.map(BigInt)),[1,ids.length]),encoder_hidden_states:h});
   const lg=out.logits,V=lg.dims[2],d=lg.data;
   let row=PROMPT.length-1,matched=0,ended=false;
   for(const ts of wt){
     const e=probAt(d,V,row,EOT);
-    if(matched>0&&(e.arg===EOT||e.p>0.2)){ended=true;break}
+    if(matched>0&&e.p>0.2&&e.p>probAt(d,V,row,ts[0]).p){ended=true;break}
     const wstr=ts.map(t=>VOCAB[t]).join('');let off=0,ok=true;
-    for(const t of ts){
+    for(let q=0;q<ts.length;q++){
+      const t=ts[q];
       const r=probAt(d,V,row,t);
-      if(!(r.arg===t||r.p>=0.15)){const a=VOCAB[r.arg],rem=wstr.slice(off);if(!(a&&(rem.startsWith(a)||a.startsWith(rem)))){ok=false;break}}
+      if(!(r.arg===t||r.p>=0.05)){
+        const a=VOCAB[r.arg],rem=wstr.slice(off);
+        const split=a&&(rem.startsWith(a)||a.startsWith(rem));
+        // stopping on a word (waqf) drops or changes its last vowel: the final vowel is optional
+        const waqf=q===ts.length-1&&isVowel(t)&&(r.arg===EOT||isVowel(r.arg)||(VOCAB[r.arg]||'').startsWith('\u0120'));
+        if(!split&&!waqf){ok=false;break}
+      }
       off+=VOCAB[t].length;row++;
     }
     if(!ok)break;
     matched++;
   }
   if(!ended&&matched===wt.length){const e=probAt(d,V,row,EOT);ended=e.arg===EOT||e.p>0.2}
-  return {matched,ended};
+  return {matched,ended,full:full&&matched===wt.length};
+}
+function candTokens(c){
+  const pre=(c.pre||[]).map((w,i)=>tok.encode((i?' ':'')+w,{add_special_tokens:false}));
+  const ws=c.ws.map(([sp,nsp,k],i)=>(i===0&&!pre.length)?nsp.concat(sp.slice(k)):sp);
+  return {wt:pre.concat(ws),np:pre.length};
 }
 const SIZES={'encoder_q4.onnx':18730820,'decoder_q4.onnx':60512660,'encoder_q8.onnx':23142939,'decoder_q8.onnx':79076252};
 async function loadModels(dir){
@@ -208,7 +303,7 @@ async function loadModels(dir){
       enc=await ort.InferenceSession.create(eb,o);dec=await ort.InferenceSession.create(db,o);backend='webgpu';
       // quick speed test on ~3 s of audio; if the graphics chip is slow on this device, use the CPU instead
       const test=new Float32Array(48000);for(let i=0;i<test.length;i++)test[i]=Math.sin(i/9)*0.05;
-      const w=['\\u0628\\u0650\\u0633\\u0652\\u0645\\u0650'];
+      const w=[tok.encode('\\u0628\\u0650\\u0633\\u0652\\u0645\\u0650',{add_special_tokens:false})];
       await verify(await encode(test),w);
       let t=performance.now();for(let k=0;k<2;k++)await verify(await encode(test),w);t=(performance.now()-t)/2;
       self.__gpuMs=Math.round(t);
@@ -230,7 +325,7 @@ self.onmessage=async e=>{
       const [p,t]=await Promise.all([AutoProcessor.from_pretrained('quran-whisper-base'),AutoTokenizer.from_pretrained('quran-whisper-base')]);
       proc=p;tok=t;await loadVocab(m.base+'quran-whisper-base/tokenizer.json');
       await loadModels(dir);
-      const h=await encode(new Float32Array(16000));await verify(h,['\\u0628\\u0650\\u0633\\u0652\\u0645\\u0650']);
+      const h=await encode(new Float32Array(16000));await verify(h,[tok.encode('\\u0628\\u0650\\u0633\\u0652\\u0645\\u0650',{add_special_tokens:false})]);
       self.postMessage({type:'ready',backend,gpuMs:self.__gpuMs});
     }catch(err){self.postMessage({type:'error',msg:String(err&&err.message||err)})}
   }else if(m.type==='check'){
@@ -240,19 +335,19 @@ self.onmessage=async e=>{
       // candidates in order; the first is where the reciter is expected to be
       let best=null;
       for(const c of m.cands){
-        const v=await verify(h,c.words);
-        const pre=c.prefix||0;
-        if(v.matched<pre&&pre)continue;
-        const r={start:c.start,matched:v.matched-pre,ended:v.ended};
+        const {wt,np}=candTokens(c);
+        const v=await verify(h,wt);
+        if(np&&v.matched<np)continue;
+        const r={start:c.start,matched:v.matched-np,ended:v.ended,full:v.full};
         if(!best||r.matched>best.matched)best=r;
-        if(r.matched>0||!m.final)break;
+        if(r.matched>0)break;
       }
-      best=best||{start:m.cands[0].start,matched:0,ended:false};
+      best=best||{start:m.cands[0].start,matched:0,ended:false,full:false};
       self.postMessage({type:'result',id:m.id,final:m.final,...best,ms:performance.now()-t0,t:[Math.round(t1-t0),Math.round(performance.now()-t1)]});
     }catch(err){self.postMessage({type:'result',id:m.id,final:m.final,start:m.cands[0].start,matched:0,ended:false,err:String(err)})}
   }
 };`;
-let worker,ready=false,busy=false,reqId=0,pendingFinal=null;
+let worker,busy=false,reqId=0,pendingFinal=null;
 function startWorker(){
   worker=new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'})),{type:'module'});
   worker.onmessage=e=>{
@@ -261,50 +356,35 @@ function startWorker(){
       if(m.status==='init'){status('تهيئة النموذج…');bar.style.width='100%'}
       else if(m.total){bar.style.width=(100*m.loaded/m.total).toFixed(1)+'%';status(`تحميل النموذج ${(m.loaded/1e6).toFixed(0)} / ${(m.total/1e6).toFixed(0)} م.ب`)}
     }else if(m.type==='ready'){
-      ready=true;window.__backend=m.backend;bar.style.width='0';micBtn.disabled=false;status('اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
+      ready=true;window.__backend=m.backend;bar.style.width='0';micBtn.disabled=!dataReady;status('اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
     }else if(m.type==='error'){
       status('تعذّر تحميل النموذج',true);console.error(m.msg);
     }else if(m.type==='result'){
       busy=false;window.__lastMs=m.ms;window.__t=m.t;window.__v=[m.start,m.matched,m.ended];
-      handle(m);
-      pump();
+      handle(m);pump();
     }
   };
   worker.onerror=()=>status('هذا المتصفح لا يدعم تشغيل النموذج',true);
   worker.postMessage({type:'load',base:BASE,forceWasm:location.hash==='#cpu',gpuLimit:location.hash==='#gpu'?1e9:350});
 }
 function handle(m){
-  if(done)return;
+  if(done||m.start==null)return;
   const s=m.start;
   if(!m.final){
-    // while speaking: show words the model is sure about; hold back the last one unless the reciter paused after it
     const upto=s+(m.ended?m.matched:Math.max(0,m.matched-1));
     if(s<=pos&&upto>pos&&(errorAt===null||s===errorAt))accept(pos,upto);
     return;
   }
   if(m.matched===0){fail(pos);return}
   accept(s,s+m.matched);
-  if(!m.ended&&s+m.matched<Math.min(N,s+WINDOW))fail(s+m.matched);
-}
-const WINDOW=9;
-const ISTI=["\u0623\u064e\u0639\u064f\u0648\u0630\u064f","\u0628\u0650\u0627\u0644\u0644\u0651\u064e\u0647\u0650","\u0645\u0650\u0646\u064e","\u0627\u0644\u0634\u0651\u064e\u064a\u0652\u0637\u064e\u0627\u0646\u0650","\u0627\u0644\u0631\u0651\u064e\u062c\u0650\u064a\u0645\u0650"];
-function cands(start,final){
-  const w=i=>E.slice(i,Math.min(N,i+WINDOW)).map(e=>e.s);
-  const c=[{start,words:w(start)}];
-  if(!final)return c;
-  c.push({start,prefix:ISTI.length,words:ISTI.concat(w(start))});      // began with isti'adha
-  const seen=new Set([start]);
-  for(let a=E[Math.min(start,N-1)].ayah;a>=0;a--){                       // went back to an earlier ayah
-    const i=E.findIndex(e=>e.ayah===a);if(!seen.has(i)){seen.add(i);c.push({start:i,words:w(i)})}
-    if(c.length>=5)break;
-  }
-  return c;
+  if(!m.ended&&!m.full)fail(s+m.matched);
 }
 function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal=null;send(f.audio,true,f.start)}}
 function send(audio,final,start){
+  const c=cands(start,final,audio.length/SR);
+  if(!c.length)return;
   busy=true;
-  if(start>=N){busy=false;return}
-  worker.postMessage({type:'check',id:++reqId,final,cands:cands(start,final),audio},[audio.buffer]);
+  worker.postMessage({type:'check',id:++reqId,final,cands:c,audio},[audio.buffer]);
 }
 
 /* ---------- Microphone + voice activity detection ---------- */
@@ -343,7 +423,7 @@ function endSegment(){
   seg=[];segLen=0;
 }
 async function startListening(){
-  if(listening||!ready)return;
+  if(listening||!ready||!dataReady)return;
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
   catch(e){status('لم يُسمح بالوصول إلى الميكروفون',true);return}
   try{ctx=new AudioContext({sampleRate:SR})}catch(e){ctx=new AudioContext()}
@@ -351,7 +431,7 @@ async function startListening(){
   src=ctx.createMediaStreamSource(stream);node=new AudioWorkletNode(ctx,'cap');
   node.port.onmessage=e=>onChunk(e.data);src.connect(node);
   listening=true;document.body.classList.add('listening');
-  if(done)restart();
+  if(done)jump(E[N-1].c);
   status(errorAt!==null?'خطأ — اقرأ الكلمة الحمراء':'أستمع…',errorAt!==null);
   micBtn.setAttribute('aria-label','أوقف');
 }
@@ -366,11 +446,22 @@ function stopListening(){
 micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
+/* ---------- Start ---------- */
+fetch('data/juz30.json').then(r=>r.json()).then(D=>{
+  document.fonts.load('20px Hafs').catch(()=>{}).then(()=>{
+    buildMushaf(D);dataReady=true;
+    let start=78;try{const s=+localStorage.getItem('sura');if(surahStart[s]!=null)start=s}catch(e){}
+    sel.value=start;jump(start);
+    sel.addEventListener('change',()=>{try{localStorage.setItem('sura',sel.value)}catch(e){}});
+    if(ready)micBtn.disabled=false;
+  });
+}).catch(()=>{book.textContent='تعذّر تحميل المصحف'});
 if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدعوم',true);else startWorker();
 
 /* test hooks */
 window.__check=(a,f,start)=>{if(ready&&!busy){segStart=start??pos;send(a,f,segStart)}};
-window.__state=()=>({pos,errorAt,done,states:E.map(e=>e.state)});
+window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
+window.__jump=jump;
 }
 </script>
 </body>
