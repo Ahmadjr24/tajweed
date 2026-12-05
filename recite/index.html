@@ -60,14 +60,62 @@ button,select{font:inherit;color:inherit}
   </defs>
 </svg>
 
+<style>
+/* surah index, after quran.com */
+#home{max-width:1040px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 16px 40px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand h1{margin:0;font-size:30px;line-height:1.1;font-weight:600}
+.brand span{color:var(--dim);font-size:14px}
+.search{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font:16px "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink)}
+.search::placeholder{color:var(--dim)}
+.cont{display:none;margin-top:12px;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(44,164,171,.12);color:var(--ink);text-decoration:none;font-size:15px}
+.cont.show{display:flex}
+.cont b{color:var(--acc)}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:18px 0 14px;font-size:15px}
+.tabs button{padding:8px 0;border:0;border-bottom:2px solid transparent;background:none;cursor:pointer;color:var(--dim);font-size:15px;min-height:44px}
+.tabs button[aria-selected=true]{border-bottom-color:var(--ink);color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;direction:ltr}
+.card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;background:var(--bg);transition:border-color .15s}
+.card:hover,.card:focus-visible{border-color:var(--acc)}
+.no{flex:none;width:38px;height:38px;display:grid;place-items:center;position:relative;font-size:14px;font-weight:600}
+.no::before{content:"";position:absolute;inset:4px;border-radius:5px;background:var(--panel);transform:rotate(45deg)}
+.card:hover .no::before{background:var(--acc)}
+.no i{position:relative;font-style:normal}
+.nm{flex:1;display:flex;flex-direction:column;line-height:1.3;font-family:system-ui,-apple-system,sans-serif}
+.nm b{font-weight:600;font-size:15px}
+.nm small,.ar small{color:var(--dim);font-size:12.5px}
+.ar{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-family:system-ui,-apple-system,sans-serif}
+.sn{font-family:"SurahNames";font-size:30px;line-height:1.1}
+.card.off{opacity:.38;pointer-events:none}
+.card.off .ar small::after{content:" · soon"}
+.empty{color:var(--dim);padding:20px 4px}
+:root{--acc:#2ca4ab}
+#reader{display:none}
+body.reading #home{display:none}
+body.reading #reader{display:block}
+.top-in .back{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;text-decoration:none;color:var(--ink);display:grid;place-items:center;font-size:15px}
+.ttl{flex:1;display:flex;align-items:center;justify-content:center;gap:10px}
+.ttl .sn{font-size:28px}
+.ttl small{color:var(--dim);font-size:13px;direction:ltr}
+</style>
+<section id="home">
+  <div class="brand"><h1>القرآن الكريم</h1><span>تسميع</span></div>
+  <input class="search" id="q" type="search" placeholder="ابحث عن سورة — Search surah" autocomplete="off">
+  <a class="cont" id="cont" href="#"></a>
+  <div class="tabs" role="tablist"><button role="tab" data-t="av" aria-selected="true">المتاحة للتسميع</button><button role="tab" data-t="all" aria-selected="false">كل السور</button></div>
+  <div class="grid" id="grid"></div>
+</section>
+<div id="reader">
 <header class="top">
   <div class="top-in">
-    <select id="sura" aria-label="السورة"></select>
+    <a class="back" href="#" aria-label="رجوع إلى السور">→ السور</a>
+    <div class="ttl"><span class="sn" id="ttlName"></span><small id="ttlSub"></small></div>
   </div>
 </header>
-<main class="book hide" id="book"><p style="text-align:center;color:var(--dim);margin-top:40px">جارٍ تحميل المصحف…</p></main>
+<main class="book hide" id="book"></main>
 
 <style>
+body:not(.reading) .dock{display:none}
 .dock{position:fixed;inset:auto 0 0 0;z-index:5;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .prog{position:absolute;inset:-1px 0 auto 0;height:2px}
 .prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
@@ -82,7 +130,7 @@ button,select{font:inherit;color:inherit}
 .lbl.bad{color:var(--err)}
 .ghost{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px}
 </style>
-<div class="dock">
+<div class="dock" id="dock">
   <div class="prog"><i id="bar"></i></div>
   <div class="dock-in">
     <button id="mic" class="mic" disabled aria-label="ابدأ التسميع">
@@ -91,7 +139,9 @@ button,select{font:inherit;color:inherit}
     <span class="lbl" id="lbl" role="status">جارٍ تحميل النموذج…</span>
     <button class="ghost" id="eye">إظهار</button>
     <button class="ghost" id="restart">إعادة</button>
+    <a class="ghost" id="next" href="#" style="display:none;align-items:center;text-decoration:none;color:var(--ink)">التالية ←</a>
   </div>
+</div>
 </div>
 
 <script>
@@ -101,8 +151,12 @@ const NAMES_EN={"1": "Al-Fatihah", "78": "An-Naba", "79": "An-Nazi'at", "80": "'
 const BASMALA=["\u0628\u0650\u0633\u0652\u0645\u0650","\u0627\u0644\u0644\u0651\u064e\u0647\u0650","\u0627\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0646\u0650","\u0627\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650"];
 const ISTI=["\u0623\u064e\u0639\u064f\u0648\u0630\u064f","\u0628\u0650\u0627\u0644\u0644\u0651\u064e\u0647\u0650","\u0645\u0650\u0646\u064e","\u0627\u0644\u0634\u0651\u064e\u064a\u0652\u0637\u064e\u0627\u0646\u0650","\u0627\u0644\u0631\u0651\u064e\u062c\u0650\u064a\u0645\u0650"];
 
+const CHAPTERS=[[1,"Al-Fatihah","The Opener",7,"makkah",1],[2,"Al-Baqarah","The Cow",286,"madinah",2],[3,"Ali 'Imran","Family of Imran",200,"madinah",50],[4,"An-Nisa","The Women",176,"madinah",77],[5,"Al-Ma'idah","The Table Spread",120,"madinah",106],[6,"Al-An'am","The Cattle",165,"makkah",128],[7,"Al-A'raf","The Heights",206,"makkah",151],[8,"Al-Anfal","The Spoils of War",75,"madinah",177],[9,"At-Tawbah","The Repentance",129,"madinah",187],[10,"Yunus","Jonah",109,"makkah",208],[11,"Hud","Hud",123,"makkah",221],[12,"Yusuf","Joseph",111,"makkah",235],[13,"Ar-Ra'd","The Thunder",43,"madinah",249],[14,"Ibrahim","Abraham",52,"makkah",255],[15,"Al-Hijr","The Rocky Tract",99,"makkah",262],[16,"An-Nahl","The Bee",128,"makkah",267],[17,"Al-Isra","The Night Journey",111,"makkah",282],[18,"Al-Kahf","The Cave",110,"makkah",293],[19,"Maryam","Mary",98,"makkah",305],[20,"Taha","Ta-Ha",135,"makkah",312],[21,"Al-Anbya","The Prophets",112,"makkah",322],[22,"Al-Hajj","The Pilgrimage",78,"madinah",332],[23,"Al-Mu'minun","The Believers",118,"makkah",342],[24,"An-Nur","The Light",64,"madinah",350],[25,"Al-Furqan","The Criterion",77,"makkah",359],[26,"Ash-Shu'ara","The Poets",227,"makkah",367],[27,"An-Naml","The Ant",93,"makkah",377],[28,"Al-Qasas","The Stories",88,"makkah",385],[29,"Al-'Ankabut","The Spider",69,"makkah",396],[30,"Ar-Rum","The Romans",60,"makkah",404],[31,"Luqman","Luqman",34,"makkah",411],[32,"As-Sajdah","The Prostration",30,"makkah",415],[33,"Al-Ahzab","The Combined Forces",73,"madinah",418],[34,"Saba","Sheba",54,"makkah",428],[35,"Fatir","Originator",45,"makkah",434],[36,"Ya-Sin","Ya Sin",83,"makkah",440],[37,"As-Saffat","Those who set the Ranks",182,"makkah",446],[38,"Sad","The Letter \"Saad\"",88,"makkah",453],[39,"Az-Zumar","The Troops",75,"makkah",458],[40,"Ghafir","The Forgiver",85,"makkah",467],[41,"Fussilat","Explained in Detail",54,"makkah",477],[42,"Ash-Shuraa","The Consultation",53,"makkah",483],[43,"Az-Zukhruf","The Ornaments of Gold",89,"makkah",489],[44,"Ad-Dukhan","The Smoke",59,"makkah",496],[45,"Al-Jathiyah","The Crouching",37,"makkah",499],[46,"Al-Ahqaf","The Wind-Curved Sandhills",35,"makkah",502],[47,"Muhammad","Muhammad",38,"madinah",507],[48,"Al-Fath","The Victory",29,"madinah",511],[49,"Al-Hujurat","The Rooms",18,"madinah",515],[50,"Qaf","The Letter \"Qaf\"",45,"makkah",518],[51,"Adh-Dhariyat","The Winnowing Winds",60,"makkah",520],[52,"At-Tur","The Mount",49,"makkah",523],[53,"An-Najm","The Star",62,"makkah",526],[54,"Al-Qamar","The Moon",55,"makkah",528],[55,"Ar-Rahman","The Beneficent",78,"madinah",531],[56,"Al-Waqi'ah","The Inevitable",96,"makkah",534],[57,"Al-Hadid","The Iron",29,"madinah",537],[58,"Al-Mujadila","The Pleading Woman",22,"madinah",542],[59,"Al-Hashr","The Exile",24,"madinah",545],[60,"Al-Mumtahanah","She that is to be examined",13,"madinah",549],[61,"As-Saf","The Ranks",14,"madinah",551],[62,"Al-Jumu'ah","The Congregation, Friday",11,"madinah",553],[63,"Al-Munafiqun","The Hypocrites",11,"madinah",554],[64,"At-Taghabun","The Mutual Disillusion",18,"madinah",556],[65,"At-Talaq","The Divorce",12,"madinah",558],[66,"At-Tahrim","The Prohibition",12,"madinah",560],[67,"Al-Mulk","The Sovereignty",30,"makkah",562],[68,"Al-Qalam","The Pen",52,"makkah",564],[69,"Al-Haqqah","The Reality",52,"makkah",566],[70,"Al-Ma'arij","The Ascending Stairways",44,"makkah",568],[71,"Nuh","Noah",28,"makkah",570],[72,"Al-Jinn","The Jinn",28,"makkah",572],[73,"Al-Muzzammil","The Enshrouded One",20,"makkah",574],[74,"Al-Muddaththir","The Cloaked One",56,"makkah",575],[75,"Al-Qiyamah","The Resurrection",40,"makkah",577],[76,"Al-Insan","The Man",31,"madinah",578],[77,"Al-Mursalat","The Emissaries",50,"makkah",580],[78,"An-Naba","The Tidings",40,"makkah",582],[79,"An-Nazi'at","Those who drag forth",46,"makkah",583],[80,"'Abasa","He Frowned",42,"makkah",585],[81,"At-Takwir","The Overthrowing",29,"makkah",586],[82,"Al-Infitar","The Cleaving",19,"makkah",587],[83,"Al-Mutaffifin","The Defrauding",36,"makkah",587],[84,"Al-Inshiqaq","The Sundering",25,"makkah",589],[85,"Al-Buruj","The Mansions of the Stars",22,"makkah",590],[86,"At-Tariq","The Nightcommer",17,"makkah",591],[87,"Al-A'la","The Most High",19,"makkah",591],[88,"Al-Ghashiyah","The Overwhelming",26,"makkah",592],[89,"Al-Fajr","The Dawn",30,"makkah",593],[90,"Al-Balad","The City",20,"makkah",594],[91,"Ash-Shams","The Sun",15,"makkah",595],[92,"Al-Layl","The Night",21,"makkah",595],[93,"Ad-Duhaa","The Morning Hours",11,"makkah",596],[94,"Ash-Sharh","The Relief",8,"makkah",596],[95,"At-Tin","The Fig",8,"makkah",597],[96,"Al-'Alaq","The Clot",19,"makkah",597],[97,"Al-Qadr","The Power",5,"makkah",598],[98,"Al-Bayyinah","The Clear Proof",8,"madinah",598],[99,"Az-Zalzalah","The Earthquake",8,"madinah",599],[100,"Al-'Adiyat","The Courser",11,"makkah",599],[101,"Al-Qari'ah","The Calamity",11,"makkah",600],[102,"At-Takathur","The Rivalry in world increase",8,"makkah",600],[103,"Al-'Asr","The Declining Day",3,"makkah",601],[104,"Al-Humazah","The Traducer",9,"makkah",601],[105,"Al-Fil","The Elephant",5,"makkah",601],[106,"Quraysh","Quraysh",4,"makkah",602],[107,"Al-Ma'un","The Small kindnesses",7,"makkah",602],[108,"Al-Kawthar","The Abundance",3,"makkah",602],[109,"Al-Kafirun","The Disbelievers",6,"makkah",603],[110,"An-Nasr","The Divine Support",3,"madinah",603],[111,"Al-Masad","The Palm Fiber",5,"makkah",603],[112,"Al-Ikhlas","The Sincerity",4,"makkah",604],[113,"Al-Falaq","The Daybreak",5,"makkah",604],[114,"An-Nas","Mankind",6,"makkah",604]];
+const CH=Object.fromEntries(CHAPTERS.map(r=>[r[0],r]));
+const NAMES_AR_ALL={"1":"\u0627\u0644\u0641\u0627\u062a\u062d\u0629","2":"\u0627\u0644\u0628\u0642\u0631\u0629","3":"\u0622\u0644 \u0639\u0645\u0631\u0627\u0646","4":"\u0627\u0644\u0646\u0633\u0627\u0621","5":"\u0627\u0644\u0645\u0627\u0626\u062f\u0629","6":"\u0627\u0644\u0623\u0646\u0639\u0627\u0645","7":"\u0627\u0644\u0623\u0639\u0631\u0627\u0641","8":"\u0627\u0644\u0623\u0646\u0641\u0627\u0644","9":"\u0627\u0644\u062a\u0648\u0628\u0629","10":"\u064a\u0648\u0646\u0633","11":"\u0647\u0648\u062f","12":"\u064a\u0648\u0633\u0641","13":"\u0627\u0644\u0631\u0639\u062f","14":"\u0627\u0628\u0631\u0627\u0647\u064a\u0645","15":"\u0627\u0644\u062d\u062c\u0631","16":"\u0627\u0644\u0646\u062d\u0644","17":"\u0627\u0644\u0625\u0633\u0631\u0627\u0621","18":"\u0627\u0644\u0643\u0647\u0641","19":"\u0645\u0631\u064a\u0645","20":"\u0637\u0647","21":"\u0627\u0644\u0623\u0646\u0628\u064a\u0627\u0621","22":"\u0627\u0644\u062d\u062c","23":"\u0627\u0644\u0645\u0624\u0645\u0646\u0648\u0646","24":"\u0627\u0644\u0646\u0648\u0631","25":"\u0627\u0644\u0641\u0631\u0642\u0627\u0646","26":"\u0627\u0644\u0634\u0639\u0631\u0627\u0621","27":"\u0627\u0644\u0646\u0645\u0644","28":"\u0627\u0644\u0642\u0635\u0635","29":"\u0627\u0644\u0639\u0646\u0643\u0628\u0648\u062a","30":"\u0627\u0644\u0631\u0648\u0645","31":"\u0644\u0642\u0645\u0627\u0646","32":"\u0627\u0644\u0633\u062c\u062f\u0629","33":"\u0627\u0644\u0623\u062d\u0632\u0627\u0628","34":"\u0633\u0628\u0625","35":"\u0641\u0627\u0637\u0631","36":"\u064a\u0633","37":"\u0627\u0644\u0635\u0627\u0641\u0627\u062a","38":"\u0635","39":"\u0627\u0644\u0632\u0645\u0631","40":"\u063a\u0627\u0641\u0631","41":"\u0641\u0635\u0644\u062a","42":"\u0627\u0644\u0634\u0648\u0631\u0649","43":"\u0627\u0644\u0632\u062e\u0631\u0641","44":"\u0627\u0644\u062f\u062e\u0627\u0646","45":"\u0627\u0644\u062c\u0627\u062b\u064a\u0629","46":"\u0627\u0644\u0623\u062d\u0642\u0627\u0641","47":"\u0645\u062d\u0645\u062f","48":"\u0627\u0644\u0641\u062a\u062d","49":"\u0627\u0644\u062d\u062c\u0631\u0627\u062a","50":"\u0642","51":"\u0627\u0644\u0630\u0627\u0631\u064a\u0627\u062a","52":"\u0627\u0644\u0637\u0648\u0631","53":"\u0627\u0644\u0646\u062c\u0645","54":"\u0627\u0644\u0642\u0645\u0631","55":"\u0627\u0644\u0631\u062d\u0645\u0646","56":"\u0627\u0644\u0648\u0627\u0642\u0639\u0629","57":"\u0627\u0644\u062d\u062f\u064a\u062f","58":"\u0627\u0644\u0645\u062c\u0627\u062f\u0644\u0629","59":"\u0627\u0644\u062d\u0634\u0631","60":"\u0627\u0644\u0645\u0645\u062a\u062d\u0646\u0629","61":"\u0627\u0644\u0635\u0641","62":"\u0627\u0644\u062c\u0645\u0639\u0629","63":"\u0627\u0644\u0645\u0646\u0627\u0641\u0642\u0648\u0646","64":"\u0627\u0644\u062a\u063a\u0627\u0628\u0646","65":"\u0627\u0644\u0637\u0644\u0627\u0642","66":"\u0627\u0644\u062a\u062d\u0631\u064a\u0645","67":"\u0627\u0644\u0645\u0644\u0643","68":"\u0627\u0644\u0642\u0644\u0645","69":"\u0627\u0644\u062d\u0627\u0642\u0629","70":"\u0627\u0644\u0645\u0639\u0627\u0631\u062c","71":"\u0646\u0648\u062d","72":"\u0627\u0644\u062c\u0646","73":"\u0627\u0644\u0645\u0632\u0645\u0644","74":"\u0627\u0644\u0645\u062f\u062b\u0631","75":"\u0627\u0644\u0642\u064a\u0627\u0645\u0629","76":"\u0627\u0644\u0627\u0646\u0633\u0627\u0646","77":"\u0627\u0644\u0645\u0631\u0633\u0644\u0627\u062a","78":"\u0627\u0644\u0646\u0628\u0625","79":"\u0627\u0644\u0646\u0627\u0632\u0639\u0627\u062a","80":"\u0639\u0628\u0633","81":"\u0627\u0644\u062a\u0643\u0648\u064a\u0631","82":"\u0627\u0644\u0625\u0646\u0641\u0637\u0627\u0631","83":"\u0627\u0644\u0645\u0637\u0641\u0641\u064a\u0646","84":"\u0627\u0644\u0625\u0646\u0634\u0642\u0627\u0642","85":"\u0627\u0644\u0628\u0631\u0648\u062c","86":"\u0627\u0644\u0637\u0627\u0631\u0642","87":"\u0627\u0644\u0623\u0639\u0644\u0649","88":"\u0627\u0644\u063a\u0627\u0634\u064a\u0629","89":"\u0627\u0644\u0641\u062c\u0631","90":"\u0627\u0644\u0628\u0644\u062f","91":"\u0627\u0644\u0634\u0645\u0633","92":"\u0627\u0644\u0644\u064a\u0644","93":"\u0627\u0644\u0636\u062d\u0649","94":"\u0627\u0644\u0634\u0631\u062d","95":"\u0627\u0644\u062a\u064a\u0646","96":"\u0627\u0644\u0639\u0644\u0642","97":"\u0627\u0644\u0642\u062f\u0631","98":"\u0627\u0644\u0628\u064a\u0646\u0629","99":"\u0627\u0644\u0632\u0644\u0632\u0644\u0629","100":"\u0627\u0644\u0639\u0627\u062f\u064a\u0627\u062a","101":"\u0627\u0644\u0642\u0627\u0631\u0639\u0629","102":"\u0627\u0644\u062a\u0643\u0627\u062b\u0631","103":"\u0627\u0644\u0639\u0635\u0631","104":"\u0627\u0644\u0647\u0645\u0632\u0629","105":"\u0627\u0644\u0641\u064a\u0644","106":"\u0642\u0631\u064a\u0634","107":"\u0627\u0644\u0645\u0627\u0639\u0648\u0646","108":"\u0627\u0644\u0643\u0648\u062b\u0631","109":"\u0627\u0644\u0643\u0627\u0641\u0631\u0648\u0646","110":"\u0627\u0644\u0646\u0635\u0631","111":"\u0627\u0644\u0645\u0633\u062f","112":"\u0627\u0644\u0625\u062e\u0644\u0627\u0635","113":"\u0627\u0644\u0641\u0644\u0642","114":"\u0627\u0644\u0646\u0627\u0633"};
+
 const $=id=>document.getElementById(id);
-const book=$('book'),lbl=$('lbl'),bar=$('bar'),micBtn=$('mic'),sel=$('sura');
+const book=$('book'),lbl=$('lbl'),bar=$('bar'),micBtn=$('mic');let cur=null;
 const BASMALA_UTH='بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
 let E=[],N=0,surahStart={},surahEnd={},ready=false,dataReady=false;
 let pos=0,errorAt=null,done=false,segStart=0;
@@ -145,12 +199,10 @@ function buildMushaf(D){
     html+=`</div><div class="pgn"><span>${p}</span></div></section>`;
   }
   book.innerHTML=html;
-  sel.innerHTML=Object.keys(surahStart).map(Number).sort((a,b)=>a-b).map(c=>`<option value="${c}">${c===1?'':c+' · '}سورة ${esc(NAMES_AR[c])}</option>`).join('');
-  fit();
 }
 // size the script so the longest line fills the width; short lines (surah ends) are centred
 function fit(){
-  const lines=[...book.querySelectorAll('.ln:not(.bas)')];if(!lines.length)return;
+  const lines=[...book.querySelectorAll('.page:not([hidden]) .ln:not(.bas)')];if(!lines.length||!book.offsetWidth)return;
   book.style.setProperty('--fs','20px');book.classList.add('measure');
   let max=0;const wd=lines.map(el=>{const w=el.scrollWidth;if(w>max)max=w;return w});
   book.classList.remove('measure');
@@ -174,8 +226,7 @@ function accept(from,to){
   if(errorAt!==null&&errorAt<to){errorAt=null;status(listening?'أستمع…':'اضغط للمتابعة')}
   paint(Math.min(from,pos),Math.min(N,to+1));
   if(to>0)reveal(to-1);
-  if(E[pos-1]&&pos<N&&E[pos].c!==E[pos-1].c){sel.value=E[pos].c}
-  if(pos>=N)finish();
+  if(cur!=null&&pos>=surahEnd[cur])finish();
 }
 function fail(j){
   if(j>=N)return;
@@ -186,19 +237,56 @@ function fail(j){
 }
 function finish(){
   done=true;stopListening();
-  const n=E.filter(e=>e.errs>0).length;
-  status(n?`انتهى الجزء — ${n} ${n<=10?'أخطاء':'خطأ'}`:'ما شاء الله — أتممتَ دون أخطاء');
+  let n=0;for(let x=surahStart[cur];x<surahEnd[cur];x++)if(E[x].errs>0)n++;
+  status(n?`انتهت — ${n} ${n<=10?'أخطاء':'خطأ'}`:'ما شاء الله، بلا أخطاء');
+  const nx=nextSurah(cur);if(nx){$('next').href='#surah-'+nx;$('next').style.display='grid'}
 }
+function nextSurah(c){const ks=Object.keys(surahStart).map(Number).sort((a,b)=>a-b);const i=ks.indexOf(c);return i>=0&&i<ks.length-1?ks[i+1]:null}
+// open one surah: only its mushaf pages are shown
 function jump(c){
-  const s=surahStart[c],e=N;
-  for(let x=s;x<e;x++){E[x].state='';E[x].errs=0}
-  pos=s;errorAt=null;done=false;segStart=s;paint(s,e);sel.value=c;try{localStorage.setItem('sura',c)}catch(x){}
-  $('w'+s).closest('.page').scrollIntoView({block:'start'});
-  scrollBy(0,-60);
+  if(listening)stopListening();
+  cur=c;const s=surahStart[c],e=surahEnd[c];
+  const pg=new Set(E.slice(s,e).map(x=>x.page));
+  book.querySelectorAll('.page').forEach(el=>{el.hidden=!pg.has(+el.id.slice(1))});
+  for(let x=0;x<N;x++){E[x].state='';E[x].errs=0}
+  pos=s;errorAt=null;done=false;segStart=s;paint();
+  $('next').style.display='none';
+  $('ttlName').textContent=String(c).padStart(3,'0');$('ttlSub').textContent=`${c}. ${CH[c][1]}`;
+  document.title=`${NAMES_AR[c]} — تسميع`;
+  try{localStorage.setItem('sura',c)}catch(x){}
+  fit();
+  $('w'+s).closest('.page').scrollIntoView({block:'start'});scrollBy(0,-60);
   status(ready?(listening?'أستمع…':'اضغط وابدأ القراءة'):lbl.textContent);
 }
-sel.onchange=()=>jump(+sel.value);
-$('restart').onclick=()=>jump(E[Math.min(pos,N-1)].c);
+$('restart').onclick=()=>{if(cur!=null)jump(cur)};
+
+/* ---------- Surah index ---------- */
+function renderHome(){
+  const q=$('q').value.trim().toLowerCase();
+  const norm=t=>t.toLowerCase().replace(/[^a-z0-9\u0621-\u064A]/g,'');
+  const nq=norm(q);
+  const list=CHAPTERS.filter(([id])=>tab==='all'||surahStart[id]!=null).filter(([id,en,tr])=>!nq||String(id)===q||norm(en).includes(nq)||norm(tr).includes(nq)||norm(NAMES_AR_ALL[id]||'').includes(nq));
+  $('grid').innerHTML=list.length?list.map(([id,en,tr,n])=>{
+    const ok=surahStart[id]!=null;
+    return `<a class="card${ok?'':' off'}" ${ok?`href="#surah-${id}"`:'aria-disabled="true"'}><span class="no"><i>${id}</i></span><span class="nm"><b>${esc(en)}</b><small>${esc(tr)}</small></span><span class="ar"><span class="sn">${String(id).padStart(3,'0')}</span><small>${n} Ayahs</small></span></a>`;
+  }).join(''):'<p class="empty">لا توجد نتائج</p>';
+  let last=null;try{last=+localStorage.getItem('sura')}catch(e){}
+  const c=$('cont');
+  if(last&&surahStart[last]!=null){c.href='#surah-'+last;c.innerHTML=`تابع القراءة: <b>سورة ${esc(NAMES_AR[last])}</b>`;c.classList.add('show')}else c.classList.remove('show');
+}
+$('q').addEventListener('input',renderHome);
+let tab='av';try{tab=localStorage.getItem('tab')||'av'}catch(e){}
+document.querySelectorAll('.tabs button').forEach(b=>{
+  b.setAttribute('aria-selected',String(b.dataset.t===tab));
+  b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));try{localStorage.setItem('tab',tab)}catch(e){}renderHome()};
+});
+function route(){
+  const m=location.hash.match(/^#surah-(\d+)$/);
+  const c=m?+m[1]:null;
+  if(c!=null&&dataReady&&surahStart[c]!=null){document.body.classList.add('reading');scrollTo(0,0);jump(c);micBtn.disabled=!ready}
+  else{if(listening)stopListening();document.body.classList.remove('reading');renderHome();document.title='القرآن الكريم — تسميع'}
+}
+addEventListener('hashchange',route);
 
 /* ---------- What the reciter might be saying from `start`: word windows sized to the audio ---------- */
 function cands(start,final,dur){
@@ -356,7 +444,7 @@ function startWorker(){
       if(m.status==='init'){status('تهيئة النموذج…');bar.style.width='100%'}
       else if(m.total){bar.style.width=(100*m.loaded/m.total).toFixed(1)+'%';status(`تحميل النموذج ${(m.loaded/1e6).toFixed(0)} / ${(m.total/1e6).toFixed(0)} م.ب`)}
     }else if(m.type==='ready'){
-      ready=true;window.__backend=m.backend;bar.style.width='0';micBtn.disabled=!dataReady;status('اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
+      ready=true;window.__backend=m.backend;bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
     }else if(m.type==='error'){
       status('تعذّر تحميل النموذج',true);console.error(m.msg);
     }else if(m.type==='result'){
@@ -365,7 +453,7 @@ function startWorker(){
     }
   };
   worker.onerror=()=>status('هذا المتصفح لا يدعم تشغيل النموذج',true);
-  worker.postMessage({type:'load',base:BASE,forceWasm:location.hash==='#cpu',gpuLimit:location.hash==='#gpu'?1e9:350});
+  worker.postMessage({type:'load',base:BASE,forceWasm:location.search.includes('cpu'),gpuLimit:location.search.includes('gpu')?1e9:350});
 }
 function handle(m){
   if(done||m.start==null)return;
@@ -431,7 +519,7 @@ async function startListening(){
   src=ctx.createMediaStreamSource(stream);node=new AudioWorkletNode(ctx,'cap');
   node.port.onmessage=e=>onChunk(e.data);src.connect(node);
   listening=true;document.body.classList.add('listening');
-  if(done)jump(E[N-1].c);
+  if(done)jump(cur);
   status(errorAt!==null?'خطأ — اقرأ الكلمة الحمراء':'أستمع…',errorAt!==null);
   micBtn.setAttribute('aria-label','أوقف');
 }
@@ -449,11 +537,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListeni
 /* ---------- Start ---------- */
 fetch('data/juz30.json').then(r=>r.json()).then(D=>{
   document.fonts.load('20px Hafs').catch(()=>{}).then(()=>{
-    buildMushaf(D);dataReady=true;
-    let start=78;try{const s=+localStorage.getItem('sura');if(surahStart[s]!=null)start=s}catch(e){}
-    sel.value=start;jump(start);
-    sel.addEventListener('change',()=>{try{localStorage.setItem('sura',sel.value)}catch(e){}});
-    if(ready)micBtn.disabled=false;
+    buildMushaf(D);dataReady=true;route();
   });
 }).catch(()=>{book.textContent='تعذّر تحميل المصحف'});
 if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدعوم',true);else startWorker();
@@ -461,7 +545,7 @@ if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدع
 /* test hooks */
 window.__check=(a,f,start)=>{if(ready&&!busy){segStart=start??pos;send(a,f,segStart)}};
 window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
-window.__jump=jump;
+window.__jump=c=>{location.hash='#surah-'+c};
 }
 </script>
 </body>
