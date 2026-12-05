@@ -23,23 +23,25 @@ button,select{font:inherit;color:inherit}
 .top select{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px}
 
 .book{max-width:640px;margin:0 auto;padding:0 14px}
-.page{padding:18px 0 8px;border-bottom:1px solid #2a2a2c}
-.run{display:flex;justify-content:space-between;direction:ltr;color:var(--dim);font-size:15px;margin:0 2px 10px}
-.lines{font-family:"Hafs",serif;font-size:var(--fs)}
-.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:2.05em}
-.ln.c{justify-content:center;gap:.28em}
-.measure .ln{justify-content:flex-start;gap:.22em}
+/* continuous mushaf: King Fahd page fonts (QCF v2), one font per page, lines filling the width like the print */
+.book{padding-top:10px}
+.page{padding:0}
+.lines{font-size:var(--fs)}
+.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:1.92em;line-height:1}
+.ln.c{justify-content:center;gap:.16em}
+.measure .ln{justify-content:flex-start;gap:0}
+.pmark{display:flex;align-items:center;gap:10px;color:#5a5a5f;font-size:11px;direction:ltr;margin:2px 0}
+.pmark::before,.pmark::after{content:"";flex:1;height:1px;background:#2a2a2c}
+.juzmark{text-align:center;color:var(--dim);font-size:14px;margin:26px 0 10px}
 .w{border-radius:5px;transition:color .2s,background .2s}
 .hide .w{color:transparent}
 .hide .w.ok{color:var(--ink)}
 .w.err,.hide .w.err{color:var(--err);background:rgba(255,69,58,.14)}
-.num{color:var(--dim)}
-.ban{position:relative;height:2.05em}
+.num{color:#b8b8bd}
+.ban{position:relative;height:1.92em}
 .ban svg{position:absolute;inset:.18em 0;width:100%;height:calc(100% - .36em)}
 .ban .nm{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:1.25em;direction:ltr;line-height:1}
-.bas{justify-content:center}
-.pgn{display:flex;justify-content:center;margin:12px 0 6px}
-.pgn span{border:1px solid var(--line);border-radius:999px;padding:1px 18px;font-size:16px;direction:ltr;color:var(--dim)}
+.bas{justify-content:center;gap:.1em}
 </style>
 </head>
 <body>
@@ -177,6 +179,7 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function buildMushaf(D){
   const pages=new Map(); // page -> line -> items
   const put=(p,l,item)=>{if(!pages.has(p))pages.set(p,new Map());const m=pages.get(p);if(!m.has(l))m.set(l,[]);m.get(l).push(item)};
+  const fat=D.find(a=>a.c===1&&a.v===1);BAS_GLYPHS=fat?fat.w.map(w=>w[6]):[];
   D.forEach((a,ai)=>{
     if(a.v===1){
       surahStart[a.c]=E.length;
@@ -187,41 +190,62 @@ function buildMushaf(D){
     }
     a.w.forEach((w,wi)=>{
       const i=E.length;
-      E.push({u:w[0],sp:w[3],nsp:w[4],k:w[5],c:a.c,ai,state:'',errs:0,page:w[1],L:letters(w[0])});
+      E.push({u:w[0],sp:w[3],nsp:w[4],k:w[5],g:w[6],c:a.c,ai,state:'',errs:0,page:w[1],L:letters(w[0])});
       put(w[1],w[2],{t:'w',i});
-      if(wi===a.w.length-1)put(w[1],w[2],{t:'end',s:a.end});
     });
+    put(a.ep,a.el,{t:'end',g:a.eg});
     surahEnd[a.c]=E.length;
   });
   N=E.length;
+  const ps=[...pages.keys()].sort((x,y)=>x-y);PAGES=ps;
+  let css='';for(const p of ps)css+=`@font-face{font-family:qcf${p};src:url(fonts/qcf/p${p}.woff2) format("woff2");font-display:block}`;
+  css+=`@font-face{font-family:qcf1b;src:url(fonts/qcf/p1.woff2) format("woff2");font-display:block}`;
+  const st=document.createElement('style');st.textContent=css;document.head.append(st);
   let html='';
-  for(const p of [...pages.keys()].sort((x,y)=>x-y)){
+  ps.forEach((p,k)=>{
+    if(k>0&&p-ps[k-1]>1)html+=`<div class="juzmark">جزء عمّ</div>`;
     const lines=pages.get(p);
-    const sur=[...new Set(E.filter(e=>e.page===p).map(e=>e.c))];
-    html+=`<section class="page" id="p${p}"><div class="run"><span>${esc(sur.map(c=>NAMES_EN[c]).join(' and '))}</span><span>Juz ${p<=21?1:30}</span></div><div class="lines">`;
+    html+=`<section class="page" id="p${p}" data-p="${p}"><div class="lines" style="font-family:qcf${p}">`;
     for(let l=1;l<=15;l++){
       const it=lines.get(l);if(!it)continue;
-      if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');html+=`<div class="ban"><svg><use href="#banner"/></svg><div class="nm">surah${n}</div></div>`;continue}
-      if(it[0].t==='bas'){html+=`<div class="ln bas">${BASMALA_UTH}</div>`;continue}
-      html+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="w" id="w${x.i}">${esc(E[x.i].u)}</span>`:`<span class="num">${esc(x.s)}</span>`).join('')+'</div>';
+      if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');html+=`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">surah${n}</div></div>`;continue}
+      if(it[0].t==='bas'){html+=`<div class="ln bas" style="font-family:qcf1b">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
+      html+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="w" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="num">${esc(x.g)}</span>`).join('')+'</div>';
     }
-    html+=`</div><div class="pgn"><span>${p}</span></div></section>`;
-  }
+    html+=`</div><div class="pmark">${p}</div></section>`;
+  });
   book.innerHTML=html;
 }
-// size the script so the longest line fills the width; short lines (surah ends) are centred
+let BAS_GLYPHS=[],PAGES=[];
+// the page fonts are drawn so every full line has the same width: size the text so that width fills the screen,
+// then lines are justified with only a hair of space between words; short lines (surah ends) are centred
 function fit(){
-  const lines=[...book.querySelectorAll('.page:not([hidden]) .ln:not(.bas)')];if(!lines.length||!book.offsetWidth)return;
+  const lines=[...book.querySelectorAll('.ln:not(.bas)')];if(!lines.length||!book.offsetWidth)return;
   book.style.setProperty('--fs','20px');book.classList.add('measure');
-  let max=0;const wd=lines.map(el=>{const w=el.scrollWidth;if(w>max)max=w;return w});
+  // natural width of a line = the words themselves, without the gaps flexbox adds
+  const wd=lines.map(el=>{let w=0;for(const c of el.children)w+=c.getBoundingClientRect().width;return w});
   book.classList.remove('measure');
+  const sorted=[...wd].sort((a,b)=>a-b),full=sorted[Math.floor(sorted.length*0.75)];   // a typical full line
   const avail=book.querySelector('.lines').clientWidth;
-  const fs=Math.max(14,Math.min(40,20*avail/max*0.99));
+  // leave a small share of the width for the spaces between words, as in the print
+  const fs=Math.max(14,Math.min(48,20*avail*0.95/full));
   book.style.setProperty('--fs',fs.toFixed(2)+'px');
-  lines.forEach((el,i)=>el.classList.toggle('c',wd[i]<max*0.72));
+  lines.forEach((el,i)=>el.classList.toggle('c',wd[i]<full*0.8));
 }
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,150)});
-
+// header shows the surah and page at the top of the screen
+let tick=false;
+function onScroll(){
+  if(tick||!document.body.classList.contains('reading'))return;tick=true;
+  requestAnimationFrame(()=>{tick=false;
+    const y=90;let c=null,p=null;
+    for(const el of book.querySelectorAll('.ban')){if(el.getBoundingClientRect().top<y+40)c=+el.dataset.c;else break}
+    for(const el of book.querySelectorAll('.page')){const r=el.getBoundingClientRect();if(r.top<=y&&r.bottom>y){p=+el.dataset.p;break}}
+    if(c==null&&E.length){const f=book.querySelector('.w');c=f?E[+f.id.slice(1)].c:null}
+    if(c!=null)setTitle(c,p);
+  });
+}
+addEventListener('scroll',onScroll,{passive:true});
+function setTitle(c,p){$('ttlName').textContent=String(c).padStart(3,'0');$('ttlSub').textContent=`${CH[c][1]}${p?' · '+p:''}`;document.title=`${NAMES_AR[c]} — تسميع`}
 function paint(from=0,to=N){for(let i=from;i<to;i++){const c='w'+(E[i].state?' '+E[i].state:'');const el=$('w'+i);if(el&&el.className!==c)el.className=c}}
 function reveal(i){const el=$('w'+i);if(!el)return;const r=el.getBoundingClientRect();if(r.bottom>innerHeight-130||r.top<70)el.scrollIntoView({block:'center',behavior:'smooth'})}
 
@@ -244,7 +268,7 @@ function accept(from,to){
   if(errorAt!==null&&errorAt<to){errorAt=null;status(listening?'أستمع…':'اضغط للمتابعة')}
   paint(Math.min(from,pos),Math.min(N,to+1));
   if(to>0)reveal(to-1);
-  if(cur!=null&&pos>=surahEnd[cur])finish();
+  if(cur!=null&&pos>=surahEnd[cur])surahDone();
 }
 function fail(j){
   if(j>=N)return;
@@ -253,27 +277,31 @@ function fail(j){
   const end=surahEnd[E[j].c];for(let x=j+1;x<end;x++)if(E[x].state)E[x].state='';
   paint(j,end);status('خطأ — اقرأ الكلمة الحمراء',true);reveal(j);
 }
-function finish(){
-  done=true;stopListening();
+// a surah is finished: show its result and carry straight on into the next one
+function surahDone(){
   let n=0;for(let x=surahStart[cur];x<surahEnd[cur];x++)if(E[x].errs>0)n++;
-  status(n?`انتهت — ${n} ${n<=10?'أخطاء':'خطأ'}`:'ما شاء الله، بلا أخطاء');
-  const nx=nextSurah(cur);if(nx){$('next').href='#surah-'+nx;$('next').style.display='grid'}
+  const msg=`سورة ${NAMES_AR[cur]}: `+(n?`${n} ${n<=10?'أخطاء':'خطأ'}`:'ما شاء الله، بلا أخطاء');
+  const nx=nextSurah(cur);
+  if(nx!=null&&pos===surahStart[nx]){cur=nx;try{localStorage.setItem('sura',cur)}catch(e){}status(msg+' — تابع');segStart=pos;anchor={sample:0,start:pos,ctx:null}}
+  else finish(msg);
+}
+function finish(msg){
+  done=true;stopListening();
+  status(msg||'انتهى');
 }
 function nextSurah(c){const ks=Object.keys(surahStart).map(Number).sort((a,b)=>a-b);const i=ks.indexOf(c);return i>=0&&i<ks.length-1?ks[i+1]:null}
-// open one surah: only its mushaf pages are shown
+// open a surah: the whole mushaf stays one continuous scroll; recitation starts at this surah
+let fitted=false;
 function jump(c){
   if(listening)stopListening();
-  cur=c;const s=surahStart[c],e=surahEnd[c];
-  const pg=new Set(E.slice(s,e).map(x=>x.page));
-  book.querySelectorAll('.page').forEach(el=>{el.hidden=!pg.has(+el.id.slice(1))});
+  cur=c;const s=surahStart[c];
   for(let x=0;x<N;x++){E[x].state='';E[x].errs=0}
   cancelFail();pos=s;errorAt=null;done=false;segStart=s;paint();speechDone=0;
   $('next').style.display='none';
-  $('ttlName').textContent=String(c).padStart(3,'0');$('ttlSub').textContent=`${c}. ${CH[c][1]}`;
-  document.title=`${NAMES_AR[c]} — تسميع`;
+  setTitle(c,E[s].page);
   try{localStorage.setItem('sura',c)}catch(x){}
-  fit();
-  $('w'+s).closest('.page').scrollIntoView({block:'start'});scrollBy(0,-60);
+  if(!fitted){fit();fitted=true}
+  const b=$('b'+c)||$('w'+s);b.scrollIntoView({block:'start'});scrollBy(0,-64);
   status(ready?(listening?'أستمع…':'اضغط وابدأ القراءة'):lbl.textContent);
 }
 $('restart').onclick=()=>{if(cur!=null)jump(cur)};
@@ -695,7 +723,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListeni
 /* ---------- Start ---------- */
 fetch('data/juz30.json').then(r=>r.json()).then(D=>{
   document.fonts.load('20px Hafs').catch(()=>{}).then(()=>{
-    buildMushaf(D);dataReady=true;route();if(ready)worker.postMessage({type:'decode',words:E.map(e=>e.sp)});
+    buildMushaf(D);
+    Promise.all(PAGES.map(p=>document.fonts.load(`20px qcf${p}`)).concat([document.fonts.load('20px qcf1b'),document.fonts.load('20px SurahNames')])).catch(()=>{}).then(()=>{fitted=false;dataReady=true;route();if(ready)worker.postMessage({type:'decode',words:E.map(e=>e.sp)})});
   });
 }).catch(()=>{book.textContent='تعذّر تحميل المصحف'});
 if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدعوم',true);else startWorker();
