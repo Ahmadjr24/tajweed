@@ -350,9 +350,9 @@ async function verify(h,wt){
   const ids=PROMPT.concat(...wt);
   const out=await dec.run({input_ids:new ort.Tensor('int64',BigInt64Array.from(ids.map(BigInt)),[1,ids.length]),encoder_hidden_states:h});
   const lg=out.logits,V=lg.dims[2],d=lg.data;
-  let row=PROMPT.length-1,matched=0,ended=false;
+  let row=PROMPT.length-1,matched=0,ended=false,pEnd=0;
   for(const ts of wt){
-    const e=probAt(d,V,row,EOT);
+    const e=probAt(d,V,row,EOT);pEnd=e.p;
     if(matched>0&&e.p>0.2&&e.p>probAt(d,V,row,ts[0]).p){ended=true;break}
     const wstr=ts.map(t=>VOCAB[t]).join('');let off=0,ok=true;
     for(let q=0;q<ts.length;q++){
@@ -371,7 +371,7 @@ async function verify(h,wt){
     matched++;
   }
   if(!ended&&matched===wt.length){const e=probAt(d,V,row,EOT);ended=e.arg===EOT||e.p>0.2}
-  return {matched,ended,full:full&&matched===wt.length};
+  return {matched,ended,full:full&&matched===wt.length,pEnd};
 }
 function candTokens(c){
   const pre=(c.pre||[]).map((w,i)=>tok.encode((i?' ':'')+w,{add_special_tokens:false}));
@@ -426,7 +426,7 @@ self.onmessage=async e=>{
         const {wt,np}=candTokens(c);
         const v=await verify(h,wt);
         if(np&&v.matched<np)continue;
-        const r={start:c.start,matched:v.matched-np,ended:v.ended,full:v.full};
+        const r={start:c.start,matched:v.matched-np,ended:v.ended,full:v.full,pEnd:v.pEnd};
         if(!best||r.matched>best.matched)best=r;
         if(r.matched>0)break;
       }
@@ -449,6 +449,7 @@ function startWorker(){
       status('تعذّر تحميل النموذج',true);console.error(m.msg);
     }else if(m.type==='result'){
       busy=false;window.__lastMs=m.ms;window.__t=m.t;window.__v=[m.start,m.matched,m.ended];
+      if(DEBUG)dbg(m);
       handle(m);pump();
     }
   };
@@ -463,10 +464,16 @@ function handle(m){
     if(s<=pos&&upto>pos&&(errorAt===null||s===errorAt))accept(pos,upto);
     return;
   }
-  if(m.matched===0){fail(pos);return}
-  accept(s,s+m.matched);
-  if(!m.ended&&!m.full)fail(s+m.matched);
+  const j=s+m.matched;
+  // the reciter stopped (said nothing more) rather than saying a wrong word:
+  // at an ayah end or a waqf sign stopping is always fine; elsewhere when the model gives any real chance of "ended"
+  const stopped=m.ended||m.full||canStop(j)||m.pEnd>0.001;
+  if(m.matched===0&&!(stopped&&j===pos&&m.pEnd>0.001)){fail(pos);return}
+  accept(s,j);
+  if(!stopped)fail(j);
 }
+const WAQF=/[\u06D6-\u06DC]/;
+function canStop(j){return j>=N||j===surahStart[E[j].c]||(j>0&&(E[j].ai!==E[j-1].ai||WAQF.test(E[j-1].u)))}
 function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal=null;send(f.audio,true,f.start)}}
 function send(audio,final,start){
   const c=cands(start,final,audio.length/SR);
@@ -475,6 +482,14 @@ function send(audio,final,start){
   worker.postMessage({type:'check',id:++reqId,final,cands:c,audio},[audio.buffer]);
 }
 
+const DEBUG=location.search.includes('debug');
+let dbgEl=null;const dbgMs=[];
+function dbg(m){
+  if(!dbgEl){dbgEl=document.createElement('div');dbgEl.style.cssText='position:fixed;top:calc(env(safe-area-inset-top) + 60px);left:8px;z-index:9;background:#000c;color:#9f9;font:12px ui-monospace,monospace;padding:6px 8px;border-radius:8px;direction:ltr;pointer-events:none';document.body.append(dbgEl)}
+  dbgMs.push(m.ms);if(dbgMs.length>20)dbgMs.shift();
+  const avg=dbgMs.reduce((a,b)=>a+b,0)/dbgMs.length;
+  dbgEl.textContent=`${window.__backend} | last ${Math.round(m.ms)} ms (enc ${m.t?m.t[0]:'-'} + check ${m.t?m.t[1]:'-'}) | avg ${Math.round(avg)} ms | ${m.final?'final':'live'}`;
+}
 /* ---------- Microphone + voice activity detection ---------- */
 const SR=16000;
 let ctx,stream,node,src,listening=false;
