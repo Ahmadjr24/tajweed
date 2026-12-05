@@ -464,7 +464,7 @@ function startWorker(){
       if(m.status==='init'){status('تهيئة النموذج…');bar.style.width='100%'}
       else if(m.total){bar.style.width=(100*m.loaded/m.total).toFixed(1)+'%';status(`تحميل النموذج ${(m.loaded/1e6).toFixed(0)} / ${(m.total/1e6).toFixed(0)} م.ب`)}
     }else if(m.type==='ready'){
-      ready=true;window.__backend=m.backend;if(dataReady)worker.postMessage({type:'decode',words:E.map(e=>e.sp)});bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
+      ready=true;window.__backend=m.backend;if(speechNote==='crashed'){speechNote='';setTimeout(()=>{if(!listening&&cur!=null)status('التعرّف السريع لا يعمل مع Whisper على هذا الجهاز — نتابع بـ Whisper')},50)}if(dataReady)worker.postMessage({type:'decode',words:E.map(e=>e.sp)});bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
     }else if(m.type==='decoded'){
       m.texts.forEach((t,i)=>{const L=letters(t.replace(/\s+/g,''));if(L&&E[i])E[i].L=L});
     }else if(m.type==='error'){
@@ -517,19 +517,30 @@ function dbgSpeech(ws){if(!dbgEl)dbg({ms:0});dbgEl.dataset.s=ws.slice(-4).join('
 function dbgDraw(){dbgEl.textContent=`${dbgEl.dataset.w||''}\nspeech: ${speechBroken?'off':speechOn?'on':'idle'} | words by speech ${speechHits}, by whisper ${whisperHits}\nheard: ${dbgEl.dataset.s||''}`;dbgEl.style.whiteSpace='pre'}
 /* ---------- Device speech recogniser: fast confirmations alongside Whisper (never marks errors) ---------- */
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,recOn=false,speechOn=false,speechBroken=!SRC,speechDone=0,speechHits=0,whisperHits=0;
+let rec=null,recOn=false,speechOn=false,speechBroken=!SRC,speechDone=0,speechHits=0,whisperHits=0,speechNote='';
+// Crash guard: on some phones (iPhone/WebKit) starting the device recogniser while we record for Whisper reloads the page.
+// We mark each attempt; if the page comes back with the mark still set, the attempt crashed it, so the recogniser is turned off on this device.
+const SS=(()=>{try{return sessionStorage}catch(e){return null}})(),LS=(()=>{try{return localStorage}catch(e){return null}})();
+try{
+  if(location.search.includes('speech'))LS&&LS.removeItem('speech-off');
+  if(SS&&SS.getItem('speech-try')){SS.removeItem('speech-try');LS&&LS.setItem('speech-off','1');speechNote='crashed'}
+  if(LS&&LS.getItem('speech-off')==='1')speechBroken=true;
+}catch(e){}
+function speechOk(){try{SS&&SS.removeItem('speech-try')}catch(e){}}
 function startSpeech(){
   if(speechBroken||recOn||!listening)return;
   try{
     rec=new SRC();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
     speechDone=0;
-    rec.onresult=e=>{const ws=[];let lastFinal=true;for(let i=0;i<e.results.length;i++){ws.push(...e.results[i][0].transcript.trim().split(/\s+/).filter(Boolean));lastFinal=e.results[i].isFinal}onSpeech(ws,lastFinal)};
-    rec.onerror=e=>{if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){speechBroken=true;speechOn=false}};
-    rec.onend=()=>{recOn=false;if(listening&&!speechBroken)setTimeout(startSpeech,120)};
+    try{SS&&SS.setItem('speech-try',String(Date.now()))}catch(e){}
+    rec.onstart=()=>setTimeout(()=>{if(recOn)speechOk()},4000);
+    rec.onresult=e=>{speechOk();const ws=[];let lastFinal=true;for(let i=0;i<e.results.length;i++){ws.push(...e.results[i][0].transcript.trim().split(/\s+/).filter(Boolean));lastFinal=e.results[i].isFinal}onSpeech(ws,lastFinal)};
+    rec.onerror=e=>{speechOk();if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){speechBroken=true;speechOn=false}};
+    rec.onend=()=>{recOn=false;speechOk();if(listening&&!speechBroken)setTimeout(startSpeech,120)};
     rec.start();recOn=true;speechOn=true;
-  }catch(e){speechBroken=true;speechOn=false}
+  }catch(e){speechOk();speechBroken=true;speechOn=false}
 }
-function stopSpeech(){try{if(rec){rec.onend=null;rec.abort()}}catch(e){}recOn=false;rec=null}
+function stopSpeech(){try{if(rec){rec.onend=null;rec.abort()}}catch(e){}recOn=false;rec=null;speechOk()}
 // words heard so far in this recognition session; the last one may still be half spoken unless final
 function onSpeech(ws,lastFinal){
   if(cur==null||done)return;
@@ -619,7 +630,7 @@ if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدع
 window.__check=(a,f,start)=>{if(ready&&!busy){segStart=start??pos;send(a,f,segStart)}};
 window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
 window.__jump=c=>{location.hash='#surah-'+c};
-window.__speech=(ws,f,fresh)=>{speechOn=true;if(fresh)speechDone=0;onSpeech(ws,f)};window.__hits=()=>({speechHits,whisperHits});
+window.__speech=(ws,f,fresh)=>{speechOn=true;if(fresh)speechDone=0;onSpeech(ws,f)};window.__hits=()=>({speechHits,whisperHits});window.__speechState=()=>({speechBroken,speechOn});window.__fakeTry=()=>{SS.setItem('speech-try','1')};
 }
 </script>
 </body>
