@@ -8,3 +8,7 @@ Same app as `../recite/`, but with one engine and no Whisper:
 - **Content:** Al-Fatiha, Juz 29 (Tabarak) and Juz 30 (Amma), King Fahd QCF v2 page fonts.
 
 `?ctx=` and `?stab=` tune the context (s) and the stability wait (s). `?debug` shows timings.
+
+
+## Full Quran
+All 114 surahs / 30 ajzaa. Home screen: choose a juz, then a surah. QCF v2 page fonts load per page on demand (fonts/qcf/p1..p604).

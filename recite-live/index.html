@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1c1c1e">
-<title>تسميع مباشر</title>
+<title>القرآن الكريم — تسميع</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous">
 <script>
 // use every CPU core for the speech engine: a small service worker adds the needed headers; one reload the first time
@@ -31,29 +31,90 @@
 <style>
 @font-face{font-family:"Hafs";src:url(fonts/UthmanicHafs.woff2) format("woff2");font-display:block}
 @font-face{font-family:"SurahNames";src:url(fonts/SurahNames.woff2) format("woff2");font-display:block}
-:root{--bg:#1c1c1e;--ink:#f2f2f2;--dim:#8e8e93;--line:#3a3a3c;--err:#ff453a;--panel:#2c2c2e;--fs:24px}
+:root{--bg:#141416;--card:#1d1d20;--card2:#26262a;--ink:#f2f2f2;--dim:#8e8e93;--line:#303035;--err:#ff453a;--acc:#2ca4ab;--fs:24px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
-body{font:16px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;padding-bottom:calc(110px + env(safe-area-inset-bottom));overflow-x:clip}
-button,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+body{font:16px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#reader{display:none}
+body.reading #home{display:none}
+body.reading #reader{display:block}
+</style>
 
-.top{position:sticky;top:0;z-index:5;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 8px) 16px 8px;border-bottom:1px solid var(--line)}
+<style>
+/* ---------- Home: continue, juz grid, surah list ---------- */
+#home{max-width:1040px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px 48px}
+.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand h1{margin:0;font-size:30px;line-height:1.1;font-weight:600}
+.brand span{color:var(--dim);font-size:14px}
+.search{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:16px;color:var(--ink)}
+.search::placeholder{color:var(--dim)}
+.cont{display:none;margin-top:14px;padding:16px 18px;border-radius:16px;background:linear-gradient(135deg,#1f3b3d,#1d1d20 70%);border:1px solid #2c4a4c;text-decoration:none;align-items:center;gap:14px}
+.cont.show{display:flex}
+.cont .ic{flex:none;width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center;color:#0b2224}
+.cont .ic svg{width:20px;height:20px}
+.cont b{display:block;font-size:17px;font-weight:600}
+.cont small{color:#a9c9cb;font-size:13.5px}
+.tabs{display:flex;gap:6px;background:var(--card);border-radius:12px;padding:4px;margin:20px 0 14px;width:max-content}
+.tabs button{min-height:40px;padding:0 18px;border:0;border-radius:9px;background:none;cursor:pointer;color:var(--dim);font-size:15px}
+.tabs button[aria-selected=true]{background:var(--card2);color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;cursor:pointer;text-align:start;width:100%;transition:border-color .15s,background .15s}
+.card:hover,.card:focus-visible{border-color:var(--acc);background:#202326}
+.no{flex:none;width:40px;height:40px;display:grid;place-items:center;position:relative;font-size:14px;font-weight:600;direction:ltr}
+.no::before{content:"";position:absolute;inset:5px;border-radius:6px;background:var(--card2);transform:rotate(45deg)}
+.card:hover .no::before{background:var(--acc)}
+.no i{position:relative;font-style:normal}
+.mid{flex:1;display:flex;flex-direction:column;line-height:1.35}
+.mid b{font-weight:600;font-size:16px}
+.mid small,.end small{color:var(--dim);font-size:12.5px}
+.end{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}
+.sn{font-family:"SurahNames";font-size:30px;line-height:1.1;direction:ltr}
+.jz{font-family:"Hafs",serif;font-size:21px;line-height:1.6}
+.empty{color:var(--dim);padding:20px 4px}
+/* juz sheet */
+.sheet{position:fixed;inset:0;z-index:20;display:none;background:rgba(0,0,0,.55);align-items:flex-end;justify-content:center}
+.sheet.show{display:flex}
+.sheet-in{width:min(640px,100%);max-height:82vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.sheet-h h2{margin:0;font-size:22px}
+.sheet-h small{color:var(--dim)}
+.x{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer}
+.start{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;background:var(--acc);color:#0b2224;font-weight:600;text-decoration:none;margin-bottom:12px}
+.slist{display:flex;flex-direction:column;gap:8px}
+</style>
+<section id="home">
+  <div class="brand"><h1>القرآن الكريم</h1><span>تسميع</span></div>
+  <input class="search" id="q" type="search" placeholder="ابحث عن سورة أو جزء — Search" autocomplete="off">
+  <a class="cont" id="cont" href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><b id="contT"></b><small id="contS"></small></span></a>
+  <div class="tabs" role="tablist"><button role="tab" data-t="juz">الأجزاء</button><button role="tab" data-t="sura">السور</button></div>
+  <div class="grid" id="grid"></div>
+</section>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <div class="sheet-in">
+    <div class="sheet-h"><div><h2 id="shT"></h2><small id="shS"></small></div><button class="x" id="shX" aria-label="إغلاق">✕</button></div>
+    <a class="start" id="shGo" href="#">ابدأ تسميع الجزء</a>
+    <div class="slist" id="shL"></div>
+  </div>
+</div>
+
+<div id="reader">
+<style>
+.top{position:sticky;top:0;z-index:5;background:rgba(20,20,22,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;border-bottom:1px solid var(--line)}
 .top-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
-.top select{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 10px;font-size:16px}
-
-.book{max-width:640px;margin:0 auto;padding:0 14px}
-/* continuous mushaf: King Fahd page fonts (QCF v2), one font per page, lines filling the width like the print */
-.book{padding-top:10px}
-.page{padding:0}
-.lines{font-size:var(--fs)}
+.back{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);text-decoration:none;display:grid;place-items:center;font-size:15px}
+.ttl{flex:1;display:flex;align-items:center;justify-content:center;gap:10px}
+.ttl .sn{font-size:28px}
+.ttl small{color:var(--dim);font-size:13px;white-space:nowrap}
+/* continuous mushaf: King Fahd page fonts (QCF v2), one font per page; only pages near the screen are drawn */
+.book{max-width:640px;margin:0 auto;padding:10px 14px calc(120px + env(safe-area-inset-bottom))}
+.page{font-size:var(--fs);position:relative}
 .ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:1.92em;line-height:1}
 .ln.c{justify-content:center;gap:.16em}
 .measure .ln{justify-content:flex-start;gap:0}
-.pmark{display:flex;align-items:center;gap:10px;color:#5a5a5f;font-size:11px;direction:ltr;margin:2px 0}
-.pmark::before,.pmark::after{content:"";flex:1;height:1px;background:#2a2a2c}
-.juzmark{text-align:center;color:var(--dim);font-size:14px;margin:26px 0 10px}
 .w{border-radius:5px;transition:color .2s,background .2s}
 .hide .w{color:transparent}
 .hide .w.ok{color:var(--ink)}
@@ -63,9 +124,18 @@ button,select{font:inherit;color:inherit}
 .ban svg{position:absolute;inset:.18em 0;width:100%;height:calc(100% - .36em)}
 .ban .nm{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:1.25em;direction:ltr;line-height:1}
 .bas{justify-content:center;gap:.1em}
+.pmark{height:1.2em;display:flex;align-items:center;gap:10px;color:#56565b;font:11px/1 system-ui,sans-serif;direction:ltr}
+.pmark::before,.pmark::after{content:"";flex:1;height:1px;background:#28282c}
+.juzmark{height:2.2em;display:flex;align-items:center;justify-content:center;color:var(--acc);font:600 14px/1 "IBM Plex Sans Arabic",system-ui,sans-serif}
 </style>
-</head>
-<body>
+<header class="top">
+  <div class="top-in">
+    <a class="back" href="#" aria-label="رجوع">→</a>
+    <div class="ttl"><span class="sn" id="ttlName"></span><small id="ttlSub"></small></div>
+  </div>
+</header>
+<main class="book hide" id="book"></main>
+
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <pattern id="orn" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -82,61 +152,6 @@ button,select{font:inherit;color:inherit}
     </symbol>
   </defs>
 </svg>
-
-<style>
-/* surah index, after quran.com */
-#home{max-width:1040px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 22px) 16px 40px}
-.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px}
-.brand h1{margin:0;font-size:30px;line-height:1.1;font-weight:600}
-.brand span{color:var(--dim);font-size:14px}
-.search{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px;font:16px "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink)}
-.search::placeholder{color:var(--dim)}
-.cont{display:none;margin-top:12px;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(44,164,171,.12);color:var(--ink);text-decoration:none;font-size:15px}
-.cont.show{display:flex}
-.cont b{color:var(--acc)}
-.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin:18px 0 14px;font-size:15px}
-.tabs button{padding:8px 0;border:0;border-bottom:2px solid transparent;background:none;cursor:pointer;color:var(--dim);font-size:15px;min-height:44px}
-.tabs button[aria-selected=true]{border-bottom-color:var(--ink);color:var(--ink);font-weight:600}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;direction:ltr}
-.card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:10px;color:var(--ink);text-decoration:none;background:var(--bg);transition:border-color .15s}
-.card:hover,.card:focus-visible{border-color:var(--acc)}
-.no{flex:none;width:38px;height:38px;display:grid;place-items:center;position:relative;font-size:14px;font-weight:600}
-.no::before{content:"";position:absolute;inset:4px;border-radius:5px;background:var(--panel);transform:rotate(45deg)}
-.card:hover .no::before{background:var(--acc)}
-.no i{position:relative;font-style:normal}
-.nm{flex:1;display:flex;flex-direction:column;line-height:1.3;font-family:system-ui,-apple-system,sans-serif}
-.nm b{font-weight:600;font-size:15px}
-.nm small,.ar small{color:var(--dim);font-size:12.5px}
-.ar{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;font-family:system-ui,-apple-system,sans-serif}
-.sn{font-family:"SurahNames";font-size:30px;line-height:1.1}
-.card.off{opacity:.38;pointer-events:none}
-.card.off .ar small::after{content:" · soon"}
-.empty{color:var(--dim);padding:20px 4px}
-:root{--acc:#2ca4ab}
-#reader{display:none}
-body.reading #home{display:none}
-body.reading #reader{display:block}
-.top-in .back{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;text-decoration:none;color:var(--ink);display:grid;place-items:center;font-size:15px}
-.ttl{flex:1;display:flex;align-items:center;justify-content:center;gap:10px}
-.ttl .sn{font-size:28px}
-.ttl small{color:var(--dim);font-size:13px;direction:ltr}
-</style>
-<section id="home">
-  <div class="brand"><h1>القرآن الكريم</h1><span>تسميع · المحرك المباشر (تجريبي)</span></div>
-  <input class="search" id="q" type="search" placeholder="ابحث عن سورة — Search surah" autocomplete="off">
-  <a class="cont" id="cont" href="#"></a>
-  <div class="tabs" role="tablist"><button role="tab" data-t="av" aria-selected="true">المتاحة للتسميع</button><button role="tab" data-t="all" aria-selected="false">كل السور</button></div>
-  <div class="grid" id="grid"></div>
-</section>
-<div id="reader">
-<header class="top">
-  <div class="top-in">
-    <a class="back" href="#" aria-label="رجوع إلى السور">→ السور</a>
-    <div class="ttl"><span class="sn" id="ttlName"></span><small id="ttlSub"></small></div>
-  </div>
-</header>
-<main class="book hide" id="book"></main>
-
 <style>
 body:not(.reading) .dock{display:none}
 .dock{position:fixed;inset:auto 0 0 0;z-index:5;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
@@ -166,7 +181,6 @@ body:not(.reading) .dock{display:none}
   </div>
 </div>
 </div>
-
 <script>
 {
 const NAMES_AR={"1": "\u0627\u0644\u0641\u0627\u062a\u062d\u0629", "2": "\u0627\u0644\u0628\u0642\u0631\u0629", "3": "\u0622\u0644 \u0639\u0645\u0631\u0627\u0646", "4": "\u0627\u0644\u0646\u0633\u0627\u0621", "5": "\u0627\u0644\u0645\u0627\u0626\u062f\u0629", "6": "\u0627\u0644\u0623\u0646\u0639\u0627\u0645", "7": "\u0627\u0644\u0623\u0639\u0631\u0627\u0641", "8": "\u0627\u0644\u0623\u0646\u0641\u0627\u0644", "9": "\u0627\u0644\u062a\u0648\u0628\u0629", "10": "\u064a\u0648\u0646\u0633", "11": "\u0647\u0648\u062f", "12": "\u064a\u0648\u0633\u0641", "13": "\u0627\u0644\u0631\u0639\u062f", "14": "\u0627\u0628\u0631\u0627\u0647\u064a\u0645", "15": "\u0627\u0644\u062d\u062c\u0631", "16": "\u0627\u0644\u0646\u062d\u0644", "17": "\u0627\u0644\u0625\u0633\u0631\u0627\u0621", "18": "\u0627\u0644\u0643\u0647\u0641", "19": "\u0645\u0631\u064a\u0645", "20": "\u0637\u0647", "21": "\u0627\u0644\u0623\u0646\u0628\u064a\u0627\u0621", "22": "\u0627\u0644\u062d\u062c", "23": "\u0627\u0644\u0645\u0624\u0645\u0646\u0648\u0646", "24": "\u0627\u0644\u0646\u0648\u0631", "25": "\u0627\u0644\u0641\u0631\u0642\u0627\u0646", "26": "\u0627\u0644\u0634\u0639\u0631\u0627\u0621", "27": "\u0627\u0644\u0646\u0645\u0644", "28": "\u0627\u0644\u0642\u0635\u0635", "29": "\u0627\u0644\u0639\u0646\u0643\u0628\u0648\u062a", "30": "\u0627\u0644\u0631\u0648\u0645", "31": "\u0644\u0642\u0645\u0627\u0646", "32": "\u0627\u0644\u0633\u062c\u062f\u0629", "33": "\u0627\u0644\u0623\u062d\u0632\u0627\u0628", "34": "\u0633\u0628\u0625", "35": "\u0641\u0627\u0637\u0631", "36": "\u064a\u0633", "37": "\u0627\u0644\u0635\u0627\u0641\u0627\u062a", "38": "\u0635", "39": "\u0627\u0644\u0632\u0645\u0631", "40": "\u063a\u0627\u0641\u0631", "41": "\u0641\u0635\u0644\u062a", "42": "\u0627\u0644\u0634\u0648\u0631\u0649", "43": "\u0627\u0644\u0632\u062e\u0631\u0641", "44": "\u0627\u0644\u062f\u062e\u0627\u0646", "45": "\u0627\u0644\u062c\u0627\u062b\u064a\u0629", "46": "\u0627\u0644\u0623\u062d\u0642\u0627\u0641", "47": "\u0645\u062d\u0645\u062f", "48": "\u0627\u0644\u0641\u062a\u062d", "49": "\u0627\u0644\u062d\u062c\u0631\u0627\u062a", "50": "\u0642", "51": "\u0627\u0644\u0630\u0627\u0631\u064a\u0627\u062a", "52": "\u0627\u0644\u0637\u0648\u0631", "53": "\u0627\u0644\u0646\u062c\u0645", "54": "\u0627\u0644\u0642\u0645\u0631", "55": "\u0627\u0644\u0631\u062d\u0645\u0646", "56": "\u0627\u0644\u0648\u0627\u0642\u0639\u0629", "57": "\u0627\u0644\u062d\u062f\u064a\u062f", "58": "\u0627\u0644\u0645\u062c\u0627\u062f\u0644\u0629", "59": "\u0627\u0644\u062d\u0634\u0631", "60": "\u0627\u0644\u0645\u0645\u062a\u062d\u0646\u0629", "61": "\u0627\u0644\u0635\u0641", "62": "\u0627\u0644\u062c\u0645\u0639\u0629", "63": "\u0627\u0644\u0645\u0646\u0627\u0641\u0642\u0648\u0646", "64": "\u0627\u0644\u062a\u063a\u0627\u0628\u0646", "65": "\u0627\u0644\u0637\u0644\u0627\u0642", "66": "\u0627\u0644\u062a\u062d\u0631\u064a\u0645", "67": "\u0627\u0644\u0645\u0644\u0643", "68": "\u0627\u0644\u0642\u0644\u0645", "69": "\u0627\u0644\u062d\u0627\u0642\u0629", "70": "\u0627\u0644\u0645\u0639\u0627\u0631\u062c", "71": "\u0646\u0648\u062d", "72": "\u0627\u0644\u062c\u0646", "73": "\u0627\u0644\u0645\u0632\u0645\u0644", "74": "\u0627\u0644\u0645\u062f\u062b\u0631", "75": "\u0627\u0644\u0642\u064a\u0627\u0645\u0629", "76": "\u0627\u0644\u0627\u0646\u0633\u0627\u0646", "77": "\u0627\u0644\u0645\u0631\u0633\u0644\u0627\u062a", "78": "\u0627\u0644\u0646\u0628\u0625", "79": "\u0627\u0644\u0646\u0627\u0632\u0639\u0627\u062a", "80": "\u0639\u0628\u0633", "81": "\u0627\u0644\u062a\u0643\u0648\u064a\u0631", "82": "\u0627\u0644\u0625\u0646\u0641\u0637\u0627\u0631", "83": "\u0627\u0644\u0645\u0637\u0641\u0641\u064a\u0646", "84": "\u0627\u0644\u0625\u0646\u0634\u0642\u0627\u0642", "85": "\u0627\u0644\u0628\u0631\u0648\u062c", "86": "\u0627\u0644\u0637\u0627\u0631\u0642", "87": "\u0627\u0644\u0623\u0639\u0644\u0649", "88": "\u0627\u0644\u063a\u0627\u0634\u064a\u0629", "89": "\u0627\u0644\u0641\u062c\u0631", "90": "\u0627\u0644\u0628\u0644\u062f", "91": "\u0627\u0644\u0634\u0645\u0633", "92": "\u0627\u0644\u0644\u064a\u0644", "93": "\u0627\u0644\u0636\u062d\u0649", "94": "\u0627\u0644\u0634\u0631\u062d", "95": "\u0627\u0644\u062a\u064a\u0646", "96": "\u0627\u0644\u0639\u0644\u0642", "97": "\u0627\u0644\u0642\u062f\u0631", "98": "\u0627\u0644\u0628\u064a\u0646\u0629", "99": "\u0627\u0644\u0632\u0644\u0632\u0644\u0629", "100": "\u0627\u0644\u0639\u0627\u062f\u064a\u0627\u062a", "101": "\u0627\u0644\u0642\u0627\u0631\u0639\u0629", "102": "\u0627\u0644\u062a\u0643\u0627\u062b\u0631", "103": "\u0627\u0644\u0639\u0635\u0631", "104": "\u0627\u0644\u0647\u0645\u0632\u0629", "105": "\u0627\u0644\u0641\u064a\u0644", "106": "\u0642\u0631\u064a\u0634", "107": "\u0627\u0644\u0645\u0627\u0639\u0648\u0646", "108": "\u0627\u0644\u0643\u0648\u062b\u0631", "109": "\u0627\u0644\u0643\u0627\u0641\u0631\u0648\u0646", "110": "\u0627\u0644\u0646\u0635\u0631", "111": "\u0627\u0644\u0645\u0633\u062f", "112": "\u0627\u0644\u0625\u062e\u0644\u0627\u0635", "113": "\u0627\u0644\u0641\u0644\u0642", "114": "\u0627\u0644\u0646\u0627\u0633"};
@@ -197,80 +211,99 @@ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let 
 function rasm(u){return u.replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,'').replace(/[آأإٱ]/g,'ا').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/[^\u0621-\u064A]/g,'')}
 function sameWord(L,j){const e=E[j];if(!e||!e.L||!L)return false;return L===e.L||(e.L.length>=5&&lev(L,e.L)<=1)}
 
-/* ---------- Mushaf ---------- */
+/* ---------- Mushaf data: all 604 pages; only pages near the screen are drawn ---------- */
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function buildMushaf(D){
-  const pages=new Map(); // page -> line -> items
-  const put=(p,l,item)=>{if(!pages.has(p))pages.set(p,new Map());const m=pages.get(p);if(!m.has(l))m.set(l,[]);m.get(l).push(item)};
-  const fat=D.find(a=>a.c===1&&a.v===1);BAS_GLYPHS=fat?fat.w.map(w=>w[6]):[];
+let PAGE=[],AYAH=[],JUZ={},BAS_GLYPHS=[];
+function buildModel(D){
+  // D: [surah, ayah, juz, endGlyph, endPage, endLine, [[uthmani, glyph, page, line], ...]]
+  const put=(p,l,item)=>{const P=PAGE[p]||(PAGE[p]={lines:new Map(),juz:null});if(!P.lines.has(l))P.lines.set(l,[]);P.lines.get(l).push(item)};
+  BAS_GLYPHS=D[0][6].map(w=>w[1]);
   D.forEach((a,ai)=>{
-    if(a.v===1){
-      surahStart[a.c]=E.length;
-      const p=a.w[0][1],l=a.w[0][2],g=p*15+(l-1);
-      const slot=k=>[Math.floor(k/15),k%15+1];
-      if(a.c===1){put(...slot(g-1),{t:'ban',c:a.c})}
-      else{put(...slot(g-2),{t:'ban',c:a.c});put(...slot(g-1),{t:'bas'})}
+    const [c,v,jz,eg,ep,el,ws]=a;
+    AYAH.push({c,v,jz,first:E.length});
+    if(!JUZ[jz])JUZ[jz]={first:E.length,ai,page:ws[0][2]};
+    if(v===1){
+      surahStart[c]=E.length;
+      const p=ws[0][2],l=ws[0][3],g=p*15+(l-1),slot=k=>[Math.floor(k/15),k%15+1];
+      if(c===1||c===9){if(c===1)put(...slot(g-1),{t:'ban',c})}else{put(...slot(g-2),{t:'ban',c});put(...slot(g-1),{t:'bas'})}
+      if(c===9)put(...slot(g-1),{t:'ban',c});
     }
-    a.w.forEach((w,wi)=>{
-      const i=E.length;
-      E.push({u:w[0],sp:w[3],nsp:w[4],k:w[5],g:w[6],c:a.c,ai,state:'',errs:0,page:w[1],L:letters(w[0]),R:rasm(w[0])});
-      put(w[1],w[2],{t:'w',i});
-    });
-    put(a.ep,a.el,{t:'end',g:a.eg});
-    surahEnd[a.c]=E.length;
+    ws.forEach(w=>{const i=E.length;E.push({u:w[0],g:w[1],c,v,ai,jz,state:'',errs:0,page:w[2],L:letters(w[0]),R:rasm(w[0])});put(w[2],w[3],{t:'w',i})});
+    put(ep,el,{t:'end',g:eg});
+    surahEnd[c]=E.length;
   });
   N=E.length;
-  const ps=[...pages.keys()].sort((x,y)=>x-y);PAGES=ps;
-  let css='';for(const p of ps)css+=`@font-face{font-family:qcf${p};src:url(fonts/qcf/p${p}.woff2) format("woff2");font-display:block}`;
-  css+=`@font-face{font-family:qcf1b;src:url(fonts/qcf/p1.woff2) format("woff2");font-display:block}`;
+  for(const j in JUZ){const p=JUZ[j].page;if(PAGE[p]&&+j>1)PAGE[p].juz=+j}
+}
+// each page's height in units of the text size, so placeholders are exactly as tall as the drawn page
+function pageUnits(p){const P=PAGE[p];let n=0;for(let l=1;l<=15;l++)if(P.lines.has(l))n++;return n*1.92+1.2+(P.juz?2.2:0)}
+function buildBook(){
+  let css='';for(let p=1;p<PAGE.length;p++)if(PAGE[p])css+=`@font-face{font-family:qcf${p};src:url(fonts/qcf/p${p}.woff2) format("woff2");font-display:block}`;
   const st=document.createElement('style');st.textContent=css;document.head.append(st);
   let html='';
-  ps.forEach((p,k)=>{
-    if(JUZ_MARK[p]&&k>0)html+=`<div class="juzmark">${JUZ_MARK[p]}</div>`;
-    const lines=pages.get(p);
-    html+=`<section class="page" id="p${p}" data-p="${p}"><div class="lines" style="font-family:qcf${p}">`;
-    for(let l=1;l<=15;l++){
-      const it=lines.get(l);if(!it)continue;
-      if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');html+=`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">surah${n}</div></div>`;continue}
-      if(it[0].t==='bas'){html+=`<div class="ln bas" style="font-family:qcf1b">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
-      html+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="w" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="num">${esc(x.g)}</span>`).join('')+'</div>';
-    }
-    html+=`</div><div class="pmark">${p}</div></section>`;
-  });
+  for(let p=1;p<PAGE.length;p++)if(PAGE[p])html+=`<section class="page" id="p${p}" data-p="${p}" style="height:calc(var(--fs) * ${pageUnits(p).toFixed(2)})"></section>`;
   book.innerHTML=html;
+  const io=new IntersectionObserver(es=>{for(const e of es){const p=+e.target.dataset.p;if(e.isIntersecting)drawPage(p);else undrawPage(p)}},{rootMargin:'1600px 0px'});
+  book.querySelectorAll('.page').forEach(s=>io.observe(s));
+  const cur=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)setTitleFromPage(+e.target.dataset.p)},{rootMargin:'-80px 0px -85% 0px'});
+  book.querySelectorAll('.page').forEach(s=>cur.observe(s));
 }
-let BAS_GLYPHS=[],PAGES=[];const JUZ_MARK={562:'جزء تبارك',582:'جزء عمّ'};
-// the page fonts are drawn so every full line has the same width: size the text so that width fills the screen,
-// then lines are justified with only a hair of space between words; short lines (surah ends) are centred
+const drawn=new Set();
+function pageHTML(p){
+  const P=PAGE[p];let h='';
+  if(P.juz)h+=`<div class="juzmark">الجزء ${AR_DIGITS(P.juz)}</div>`;
+  for(let l=1;l<=15;l++){
+    const it=P.lines.get(l);if(!it)continue;
+    if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');h+=`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">surah${n}</div></div>`;continue}
+    if(it[0].t==='bas'){h+=`<div class="ln bas" style="font-family:qcf1">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
+    h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${'w'+(E[x.i].state?' '+E[x.i].state:'')}" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="num">${esc(x.g)}</span>`).join('')+'</div>';
+  }
+  return h+`<div class="pmark">${p}</div>`;
+}
+function drawPage(p){
+  if(drawn.has(p))return;drawn.add(p);
+  const s=$('p'+p);s.style.fontFamily=`qcf${p}`;s.innerHTML=pageHTML(p);
+  document.fonts.load(`20px qcf${p}`).catch(()=>{}).then(()=>{if(drawn.has(p))centreShort(s)});
+}
+function undrawPage(p){
+  if(!drawn.has(p))return;
+  // keep the pages around the reciter's position drawn
+  if(E[pos]&&Math.abs(E[pos].page-p)<=1)return;
+  drawn.delete(p);$('p'+p).innerHTML='';
+}
+// lines shorter than a full line (surah ends) are centred; full lines are justified like the print
+function centreShort(s){
+  const avail=s.clientWidth;if(!avail)return;
+  for(const ln of s.querySelectorAll('.ln:not(.bas)')){let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;ln.classList.toggle('c',w<avail*0.8)}
+}
+// text size: the page fonts are drawn so a full line has a fixed width; measure one reference page once
 function fit(){
-  const lines=[...book.querySelectorAll('.ln:not(.bas)')];if(!lines.length||!book.offsetWidth)return;
-  book.style.setProperty('--fs','20px');book.classList.add('measure');
-  // natural width of a line = the words themselves, without the gaps flexbox adds
-  const wd=lines.map(el=>{let w=0;for(const c of el.children)w+=c.getBoundingClientRect().width;return w});
-  book.classList.remove('measure');
-  const sorted=[...wd].sort((a,b)=>a-b),full=sorted[Math.floor(sorted.length*0.75)];   // a typical full line
-  const avail=book.querySelector('.lines').clientWidth;
-  // leave a small share of the width for the spaces between words, as in the print
-  const fs=Math.max(14,Math.min(48,20*avail*0.95/full));
-  book.style.setProperty('--fs',fs.toFixed(2)+'px');
-  lines.forEach((el,i)=>el.classList.toggle('c',wd[i]<full*0.8));
-}
-// header shows the surah and page at the top of the screen
-let tick=false;
-function onScroll(){
-  if(tick||!document.body.classList.contains('reading'))return;tick=true;
-  requestAnimationFrame(()=>{tick=false;
-    const y=90;let c=null,p=null;
-    for(const el of book.querySelectorAll('.ban')){if(el.getBoundingClientRect().top<y+40)c=+el.dataset.c;else break}
-    for(const el of book.querySelectorAll('.page')){const r=el.getBoundingClientRect();if(r.top<=y&&r.bottom>y){p=+el.dataset.p;break}}
-    if(c==null&&E.length){const f=book.querySelector('.w');c=f?E[+f.id.slice(1)].c:null}
-    if(c!=null)setTitle(c,p);
+  const avail=book.clientWidth-28;if(avail<=0)return Promise.resolve();
+  return document.fonts.load('20px qcf582').catch(()=>{}).then(()=>{
+    const t=document.createElement('div');t.className='page measure';t.style.cssText='position:absolute;visibility:hidden;font-size:20px;font-family:qcf582;width:4000px';
+    t.innerHTML=pageHTML(582);document.body.append(t);
+    const ws=[...t.querySelectorAll('.ln:not(.bas)')].map(ln=>{let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;return w}).sort((a,b)=>a-b);
+    t.remove();
+    const full=ws[Math.floor(ws.length*0.75)]||300;
+    document.documentElement.style.setProperty('--fs',Math.max(14,Math.min(46,20*avail*0.95/full)).toFixed(2)+'px');
+    for(const p of drawn)centreShort($('p'+p));
   });
 }
-addEventListener('scroll',onScroll,{passive:true});
-function setTitle(c,p){$('ttlName').textContent=String(c).padStart(3,'0');$('ttlSub').textContent=`${CH[c][1]}${p?' · '+p:''}`;document.title=`${NAMES_AR[c]} — تسميع`}
-function paint(from=0,to=N){for(let i=from;i<to;i++){const c='w'+(E[i].state?' '+E[i].state:'');const el=$('w'+i);if(el&&el.className!==c)el.className=c}}
-function reveal(i){const el=$('w'+i);if(!el)return;const r=el.getBoundingClientRect();if(r.bottom>innerHeight-130||r.top<70)el.scrollIntoView({block:'center',behavior:'smooth'})}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,200)});
+function pageOf(i){return E[i].page}
+function showWord(i,smooth){
+  const el=$('w'+i);
+  if(el){const r=el.getBoundingClientRect();if(r.bottom>innerHeight-140||r.top<80)el.scrollIntoView({block:'center',behavior:smooth?'smooth':'auto'});return}
+  const s=$('p'+pageOf(i));if(s){s.scrollIntoView({block:'start'});scrollBy(0,-60);requestAnimationFrame(()=>{drawPage(pageOf(i));const e2=$('w'+i);if(e2)e2.scrollIntoView({block:'center'})})}
+}
+function setTitleFromPage(p){
+  const P=PAGE[p];if(!P)return;
+  let c=null,jz=null;for(const [,it] of P.lines)for(const x of it)if(x.t==='w'){c=E[x.i].c;jz=E[x.i].jz;break}
+  if(c==null)return;
+  $('ttlName').textContent=String(c).padStart(3,'0');$('ttlSub').textContent=`سورة ${NAMES_AR[c]} · الجزء ${AR_DIGITS(jz)} · ص ${AR_DIGITS(p)}`;document.title=`${NAMES_AR[c]} — تسميع`;
+}
+function paint(from=0,to=N){for(let i=from;i<to;i++){const el=$('w'+i);if(!el)continue;const c='w'+(E[i].state?' '+E[i].state:'');if(el.className!==c)el.className=c}}
+function reveal(i){showWord(i,true)}
 
 let hidden=true;try{hidden=localStorage.getItem('hidden')!=='0'}catch(e){}
 function setHidden(h){hidden=h;book.classList.toggle('hide',h);$('eye').textContent=h?'إظهار':'إخفاء';try{localStorage.setItem('hidden',h?'1':'0')}catch(e){}}
@@ -292,6 +325,7 @@ function accept(from,to){
   paint(Math.min(from,pos),Math.min(N,to+1));
   if(to>0)reveal(to-1);
   if(cur!=null&&pos>=surahEnd[cur])surahDone();
+  savePos();
 }
 function fail(j){
   if(j>=N)return;
@@ -313,47 +347,87 @@ function finish(msg){
   status(msg||'انتهى');
 }
 function nextSurah(c){const ks=Object.keys(surahStart).map(Number).sort((a,b)=>a-b);const i=ks.indexOf(c);return i>=0&&i<ks.length-1?ks[i+1]:null}
-// open a surah: the whole mushaf stays one continuous scroll; recitation starts at this surah
-let fitted=false;
-function jump(c){
+/* ---------- Opening a place to recite: surah, juz or a saved position ---------- */
+function openAt(i){
   if(listening)stopListening();
-  cur=c;const s=surahStart[c];
-  for(let x=0;x<N;x++){E[x].state='';E[x].errs=0}
-  cancelFail();pos=s;errorAt=null;done=false;segStart=s;paint();speechDone=0;
-  $('next').style.display='none';
-  setTitle(c,E[s].page);
-  try{localStorage.setItem('sura',c)}catch(x){}
-  if(!fitted){fit();fitted=true}
-  const b=$('b'+c)||$('w'+s);b.scrollIntoView({block:'start'});scrollBy(0,-64);
+  cur=E[i].c;
+  for(let x=0;x<N;x++){if(E[x].state||E[x].errs){E[x].state='';E[x].errs=0}}
+  cancelFail();pos=i;errorAt=null;done=false;segStart=i;speechDone=0;
+  for(const p of [...drawn]){drawn.delete(p);$('p'+p).innerHTML=''}
+  const p=pageOf(i);drawPage(p);if(p>1)drawPage(p-1);
+  const ban=i===surahStart[cur]?$('b'+cur):null;
+  const juzStart=JUZ[E[i].jz]&&JUZ[E[i].jz].first===i;
+  if(ban){ban.scrollIntoView({block:'start'});scrollBy(0,-64)}else if(juzStart){$('p'+p).scrollIntoView({block:'start'});scrollBy(0,-64)}else showWord(i);
+  setTitleFromPage(p);savePos();
   status(ready?(listening?'أستمع…':'اضغط وابدأ القراءة'):lbl.textContent);
 }
-$('restart').onclick=()=>{if(cur!=null)jump(cur)};
+function savePos(){try{localStorage.setItem('lastPos',String(pos))}catch(e){}}
+$('restart').onclick=()=>{if(cur!=null)openAt(surahStart[cur])};
 
-/* ---------- Surah index ---------- */
+/* ---------- Home ---------- */
+const AR_DIGITS=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function juzInfo(j){
+  const s=JUZ[j].first,e=(JUZ[j+1]?JUZ[j+1].first:N)-1;
+  const a=AYAH[E[s].ai],b=AYAH[E[e].ai];
+  const name=j===1?'الٓمٓ':E.slice(s,s+2).map(x=>x.u).join(' ').replace(/[۞۩]/g,'').trim();
+  return {s,e,a,b,name};
+}
+function surahsOfJuz(j){
+  const {s,e}=juzInfo(j);const out=[];
+  for(let c=E[s].c;c<=E[e].c;c++){
+    const from=Math.max(s,surahStart[c]),to=Math.min(e,surahEnd[c]-1);
+    out.push({c,from,v1:E[from].v,v2:E[to].v,whole:from===surahStart[c]&&to===surahEnd[c]-1});
+  }
+  return out;
+}
+let tab='juz';try{tab=localStorage.getItem('tab2')||'juz'}catch(e){}
+function setTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));try{localStorage.setItem('tab2',t)}catch(e){}renderHome()}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
+function surahCard(id,href,sub){
+  const [,en,tr,n]=CH[id];
+  return `<a class="card" href="${href}"><span class="no"><i>${id}</i></span><span class="mid"><b>${esc(en)}</b><small>${esc(sub||tr)}</small></span><span class="end"><span class="sn">${String(id).padStart(3,'0')}</span><small>${n} آية</small></span></a>`;
+}
 function renderHome(){
-  const q=$('q').value.trim().toLowerCase();
-  const norm=t=>t.toLowerCase().replace(/[^a-z0-9\u0621-\u064A]/g,'');
-  const nq=norm(q);
-  const list=CHAPTERS.filter(([id])=>tab==='all'||surahStart[id]!=null).filter(([id,en,tr])=>!nq||String(id)===q||norm(en).includes(nq)||norm(tr).includes(nq)||norm(NAMES_AR_ALL[id]||'').includes(nq));
-  $('grid').innerHTML=list.length?list.map(([id,en,tr,n])=>{
-    const ok=surahStart[id]!=null;
-    return `<a class="card${ok?'':' off'}" ${ok?`href="#surah-${id}"`:'aria-disabled="true"'}><span class="no"><i>${id}</i></span><span class="nm"><b>${esc(en)}</b><small>${esc(tr)}</small></span><span class="ar"><span class="sn">${String(id).padStart(3,'0')}</span><small>${n} Ayahs</small></span></a>`;
-  }).join(''):'<p class="empty">لا توجد نتائج</p>';
-  let last=null;try{last=+localStorage.getItem('sura')}catch(e){}
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
+  const q=$('q').value.trim(),norm=t=>String(t).toLowerCase().replace(/[^a-z0-9ء-ي]/g,''),nq=norm(rasm(q)||q);
+  let html='';
+  if(tab==='juz'&&!q){
+    for(let j=1;j<=30;j++){
+      const {a,b,name}=juzInfo(j);
+      html+=`<button class="card" data-j="${j}"><span class="no"><i>${j}</i></span><span class="mid"><span class="jz">${esc(name)}</span><small>${esc(NAMES_AR[a.c])} ${AR_DIGITS(a.v)} — ${esc(NAMES_AR[b.c])} ${AR_DIGITS(b.v)}</small></span><span class="end"><small>الجزء</small><b style="font-size:20px">${AR_DIGITS(j)}</b></span></button>`;
+    }
+  }else{
+    const juzHit=q.match(/^(?:juz|جزء|الجزء)?\s*(\d{1,2})$/i);
+    if(juzHit&&+juzHit[1]>=1&&+juzHit[1]<=30&&tab==='juz'){const j=+juzHit[1];const {a,b,name}=juzInfo(j);html+=`<button class="card" data-j="${j}"><span class="no"><i>${j}</i></span><span class="mid"><span class="jz">${esc(name)}</span><small>${esc(NAMES_AR[a.c])} ${AR_DIGITS(a.v)} — ${esc(NAMES_AR[b.c])} ${AR_DIGITS(b.v)}</small></span></button>`}
+    const list=CHAPTERS.filter(([id,en,tr])=>!nq||String(id)===q||norm(en).includes(nq)||norm(tr).includes(nq)||norm(rasm(NAMES_AR_ALL[id]||'')).includes(nq));
+    html+=list.map(([id])=>surahCard(id,`#surah-${id}`)).join('');
+  }
+  $('grid').innerHTML=html||'<p class="empty">لا توجد نتائج</p>';
+  $('grid').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>openJuz(+b.dataset.j));
+  let last=null;try{last=localStorage.getItem('lastPos')}catch(e){}
   const c=$('cont');
-  if(last&&surahStart[last]!=null){c.href='#surah-'+last;c.innerHTML=`تابع القراءة: <b>سورة ${esc(NAMES_AR[last])}</b>`;c.classList.add('show')}else c.classList.remove('show');
+  if(last!=null&&E[+last]){const e=E[+last];c.href='#at-'+last;$('contT').textContent=`تابع: سورة ${NAMES_AR[e.c]}`;$('contS').textContent=`الآية ${AR_DIGITS(e.v)} · الجزء ${AR_DIGITS(e.jz)} · صفحة ${AR_DIGITS(e.page)}`;c.classList.add('show')}else c.classList.remove('show');
 }
 $('q').addEventListener('input',renderHome);
-let tab='av';try{tab=localStorage.getItem('tab')||'av'}catch(e){}
-document.querySelectorAll('.tabs button').forEach(b=>{
-  b.setAttribute('aria-selected',String(b.dataset.t===tab));
-  b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',String(x===b)));try{localStorage.setItem('tab',tab)}catch(e){}renderHome()};
-});
+function openJuz(j){
+  const {s,a,b}=juzInfo(j);
+  $('shT').textContent=`الجزء ${AR_DIGITS(j)}`;$('shS').textContent=`${NAMES_AR[a.c]} ${AR_DIGITS(a.v)} — ${NAMES_AR[b.c]} ${AR_DIGITS(b.v)}`;
+  $('shGo').href='#at-'+s;
+  $('shL').innerHTML=surahsOfJuz(j).map(x=>surahCard(x.c,'#at-'+x.from,x.whole?CH[x.c][2]:`الآيات ${AR_DIGITS(x.v1)}–${AR_DIGITS(x.v2)}`)).join('');
+  $('sheet').classList.add('show');$('shX').focus();
+}
+function closeSheet(){$('sheet').classList.remove('show')}
+$('shX').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('sheet').addEventListener('click',e=>{if(e.target.closest('a'))closeSheet()});
 function route(){
-  const m=location.hash.match(/^#surah-(\d+)$/);
-  const c=m?+m[1]:null;
-  if(c!=null&&dataReady&&surahStart[c]!=null){document.body.classList.add('reading');scrollTo(0,0);jump(c);micBtn.disabled=!ready}
-  else{if(listening)stopListening();document.body.classList.remove('reading');renderHome();document.title='القرآن الكريم — تسميع'}
+  const h=location.hash;let i=null;
+  let m;
+  if((m=h.match(/^#surah-(\d+)$/))&&surahStart[+m[1]]!=null)i=surahStart[+m[1]];
+  else if((m=h.match(/^#juz-(\d+)$/))&&JUZ[+m[1]])i=JUZ[+m[1]].first;
+  else if((m=h.match(/^#at-(\d+)$/))&&E[+m[1]])i=+m[1];
+  if(i!=null&&dataReady){document.body.classList.add('reading');openAt(i);micBtn.disabled=!ready}
+  else{if(listening)stopListening();closeSheet();document.body.classList.remove('reading');renderHome();document.title='القرآن الكريم — تسميع'}
 }
 addEventListener('hashchange',route);
 
@@ -572,15 +646,17 @@ function onCtc(m){
   let best=null,anyRun=null;const lo=Math.max(surahStart[E[pos].c],pos-6),hiJ=Math.min(end-1,pos+(errorAt===pos?1:0));
   for(let i0=0;i0<ws.length;i0++)for(let j0=lo;j0<=hiJ;j0++){
     if(ws[i0][0]!==E[j0].R)continue;
-    let i=i0,j=j0;while(i<ws.length&&j<end&&ws[i][0]===E[j].R){i++;j++}
+    let i=i0,j=j0;while(i<ws.length&&j<end){if(ws[i][0]===E[j].R){i++;j++}else if(j+1<end&&ws[i][0]===E[j].R+E[j+1].R){i++;j+=2}else break}
     if(j>pos&&(!best||j>best.j))best={i0,j0,j};
     if(i0<=1&&j0<pos&&(!anyRun||i>anyRun.iEnd))anyRun={iEnd:i};   // repeating the words just before, at the start of what was heard
   }
   let restFrom=anyRun?anyRun.iEnd:0;
   if(best){
-    let upto=pos,last=-1,lastB=0,stopI=best.i0+(best.j-best.j0);
-    for(let q=0;q<best.j-best.j0;q++){
-      const i=best.i0+q,j=best.j0+q,b=ws[i][2];
+    let upto=pos,last=-1,lastB=0;
+    const steps=[];{let i=best.i0,j=best.j0;while(j<best.j){const two=ws[i][0]!==E[j].R;steps.push([i,j,two]);j+=two?2:1;i++}}
+    let stopI=best.i0+steps.length;
+    for(const [i,j0,two] of steps){
+      const b=ws[i][2],j=two?j0+1:j0;
       if(j<pos)continue;
       // the newest word is complete when something follows it, or it stayed the same for a moment
       if(!isDone(i,b)){if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}
@@ -730,7 +806,7 @@ async function startListening(){
     // if starting the device recogniser stopped our own microphone stream, give the mic back to Whisper
     if(performance.now()-lastChunk>1500&&recOn){speechBroken=true;speechOn=false;stopSpeech();try{ctx.resume()}catch(e){}}
   },500);
-  if(done)jump(cur);
+  if(done)openAt(surahStart[cur]);
   status(errorAt!==null?'خطأ — اقرأ الكلمة الحمراء':'أستمع…',errorAt!==null);
   micBtn.setAttribute('aria-label','أوقف');
 }
@@ -746,12 +822,12 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-fetch('data/quran.json').then(r=>r.json()).then(D=>{
-  document.fonts.load('20px Hafs').catch(()=>{}).then(()=>{
-    buildMushaf(D);
-    Promise.all(PAGES.map(p=>document.fonts.load(`20px qcf${p}`)).concat([document.fonts.load('20px qcf1b'),document.fonts.load('20px SurahNames')])).catch(()=>{}).then(()=>{fitted=false;dataReady=true;route()});
+fetch('data/quran_full.json').then(r=>r.json()).then(D=>{
+  buildModel(D);buildBook();
+  Promise.all([document.fonts.load('20px Hafs'),document.fonts.load('20px SurahNames'),document.fonts.load('20px qcf1')]).catch(()=>{}).then(()=>{
+    dataReady=true;route();fit();
   });
-}).catch(()=>{book.textContent='تعذّر تحميل المصحف'});
+}).catch(()=>{$('grid').textContent='تعذّر تحميل المصحف'});
 if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدعوم',true);else startWorker();
 
 /* test hooks */
