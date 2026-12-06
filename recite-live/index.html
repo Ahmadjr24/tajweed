@@ -6,7 +6,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1c1c1e">
 <title>تسميع مباشر</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous">
+<script>
+// use every CPU core for the speech engine: a small service worker adds the needed headers; one reload the first time
+(()=>{try{
+  if(window.crossOriginIsolated||!('serviceWorker' in navigator)||location.search.includes('nocoi'))return;
+  navigator.serviceWorker.register('coi-sw.js').then(reg=>{
+    if(sessionStorage.getItem('coi-tried'))return;               // tried once already: don't loop
+    const go=()=>{sessionStorage.setItem('coi-tried','1');location.reload()};
+    if(reg.active&&!navigator.serviceWorker.controller)go();
+    else if(!reg.active){const w=reg.installing||reg.waiting;w&&w.addEventListener('statechange',e=>{if(e.target.state==='activated')go()})}
+  }).catch(()=>{});
+}catch(e){}})();
+</script>
 <style>
 @font-face{font-family:"Hafs";src:url(fonts/UthmanicHafs.woff2) format("woff2");font-display:block}
 @font-face{font-family:"SurahNames";src:url(fonts/SurahNames.woff2) format("woff2");font-display:block}
@@ -377,9 +389,9 @@ try{
 }catch(e){}
 const LITE=crashes>=1||location.search.includes('lite'),FORCE_CPU=crashes>=2||location.search.includes('cpu');window.__crashes=crashes;
 const workerSrc=`
-import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.wasm.min.mjs';
-ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
-ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
+import * as ort from '__ORT__ort.wasm.min.mjs';
+ort.env.wasm.wasmPaths='__ORT__';
+ort.env.wasm.numThreads=self.crossOriginIsolated?Math.max(1,Math.min(4,navigator.hardwareConcurrency||2)):1;
 const CACHE='quran-live-v2';const prog={};
 function report(){let l=0,t=0;for(const k in prog){l+=prog[k][0];t+=prog[k][1]}self.postMessage({type:'progress',loaded:l,total:t})}
 async function getFile(url,size){
@@ -434,12 +446,13 @@ self.onmessage=async e=>{
   const m=e.data;
   if(m.type==='load'){
     try{
+      if(m.threads&&self.crossOriginIsolated)ort.env.wasm.numThreads=m.threads;
       CTOK=(await (await fetch(m.base+'quran-ctc/tokens.txt')).text()).trim().split(/\\s*\\n/).map(l=>l.split(' ')[0]);
       const buf=await getFile(m.base+'quran-ctc/model.int8.onnx',36081762);
       self.postMessage({type:'progress',status:'init'});
       CTC=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});
       await ctcWords(new Float32Array(16000));
-      self.postMessage({type:'ready',backend:'stream'});
+      self.postMessage({type:'ready',backend:'stream',threads:ort.env.wasm.numThreads,isolated:!!self.crossOriginIsolated});
     }catch(err){self.postMessage({type:'error',msg:String(err&&err.message||err)})}
   }else if(m.type==='ctc'){
     try{const t0=performance.now();const r=await ctcWords(m.audio);self.postMessage({type:'ctc',id:m.id,segId:m.segId,final:!!m.final,offset:m.offset,sec:m.audio.length/16000,...r,ms:performance.now()-t0})}
@@ -449,14 +462,14 @@ self.onmessage=async e=>{
 
 let worker,busy=false,reqId=0,pendingFinal=null;
 function startWorker(){
-  worker=new Worker(URL.createObjectURL(new Blob([workerSrc],{type:'text/javascript'})),{type:'module'});
+  worker=new Worker(URL.createObjectURL(new Blob([workerSrc.split('__ORT__').join(new URL('ort/',location.href).href)],{type:'text/javascript'})),{type:'module'});
   worker.onmessage=e=>{
     const m=e.data;
     if(m.type==='progress'){
       if(m.status==='init'){status('تهيئة النموذج…');bar.style.width='100%'}
       else if(m.total){bar.style.width=(100*m.loaded/m.total).toFixed(1)+'%';status(`تحميل النموذج ${(m.loaded/1e6).toFixed(0)} / ${(m.total/1e6).toFixed(0)} م.ب`)}
     }else if(m.type==='ready'){
-      ready=true;window.__backend=m.backend;if(speechNote==='crashed'){speechNote='';setTimeout(()=>{if(!listening&&cur!=null)status('التعرّف السريع للجهاز متوقف على هذا الجهاز')},50)}bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة');
+      ready=true;window.__backend=m.backend+' x'+m.threads+(m.isolated?' (multi-core)':'');if(speechNote==='crashed'){speechNote='';setTimeout(()=>{if(!listening&&cur!=null)status('التعرّف السريع للجهاز متوقف على هذا الجهاز')},50)}bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة');
     }else if(m.type==='ctc'){
       window.__lastMs=m.ms||1;onCtc(m);
     }else if(m.type==='decoded'){
@@ -470,7 +483,7 @@ function startWorker(){
     }
   };
   worker.onerror=()=>status('هذا المتصفح لا يدعم تشغيل النموذج',true);
-  worker.postMessage({type:'load',base:BASE});
+  worker.postMessage({type:'load',base:BASE,threads:+(new URLSearchParams(location.search).get('threads')||0)});
 }
 function handle(m){
   if(done||m.start==null)return;
@@ -522,7 +535,7 @@ function send(audio,final,start,ctx,offset,useBase){
 // Live listening: the streaming Quran model runs on the newest audio (with ~2.5 s of confirmed speech before it as context).
 // If it makes no progress for ~1.5 s of speech, the main Whisper model takes a turn.
 let progressAt=0,baseTurn=false,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0;
-const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.5),STAB=+(QP.get('stab')||0.15);
+const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1);
 function sendLive(){
   const all=concat(seg,segLen);
   const a=all.slice(ctcFrom);busy=true;
@@ -597,7 +610,7 @@ function dbg(m){
   dbgMs.push(m.ms);if(dbgMs.length>20)dbgMs.shift();
   const avg=dbgMs.reduce((a,b)=>a+b,0)/dbgMs.length;
   const cavg=ctcMs.length?Math.round(ctcMs.reduce((a,b)=>a+b,0)/ctcMs.length):'-';
-  dbgEl.dataset.w=`STREAM ONLY (no Whisper): ${cavg} ms avg, ${ctcRuns} runs\nlast: ${m.final?'pause check':'live'} ${Math.round(m.ms)} ms | audio ${m.sent||'-'} s | skips ${skips}`;
+  dbgEl.dataset.w=`STREAM ONLY: ${cavg} ms avg, ${ctcRuns} runs | ${window.__backend}\nlast: ${m.final?'pause check':'live'} ${Math.round(m.ms)} ms | audio ${m.sent||'-'} s | skips ${skips}`;
   dbgDraw();
 }
 function dbgSpeech(ws){if(!dbgEl)dbg({ms:0});dbgEl.dataset.s=ws.slice(-4).join(' ');dbgDraw()}
