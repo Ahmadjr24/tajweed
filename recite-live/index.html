@@ -534,7 +534,7 @@ function send(audio,final,start,ctx,offset,useBase){
 }
 // Live listening: the streaming Quran model runs on the newest audio (with ~2.5 s of confirmed speech before it as context).
 // If it makes no progress for ~1.5 s of speech, the main Whisper model takes a turn.
-let progressAt=0,baseTurn=false,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0;
+let progressAt=0,baseTurn=false,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0,confEnd=0;
 const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1);
 function sendLive(){
   const all=concat(seg,segLen);
@@ -574,7 +574,7 @@ function onCtc(m){
       else if(best.j0<=pos||errorAt===null){accept(pos,upto)}
       if(pos>=upto&&same){
         progressAt=segLen;
-        const endS=m.offset+Math.round((lastB+1)*0.04*SR);ctcFrom=Math.max(0,endS-Math.round(CTX*SR));
+        const endS=m.offset+Math.round((lastB+1)*0.04*SR);ctcFrom=Math.max(0,endS-Math.round(CTX*SR));confEnd=Math.max(confEnd,endS);
       }
     }
   }
@@ -585,6 +585,8 @@ function onCtc(m){
     for(let i=restFrom;i<ws.length;i++){
       const [w,a,b]=ws[i];
       if(!isDone(i,b))continue;                       // still being said
+      if(same&&m.offset+Math.round(a*0.04*SR)<confEnd-0.1*SR)continue;   // a piece of words already confirmed in this breath
+      if(w.length<=1)continue;                        // a single letter: noise or breath
       if(IGNORE.has(w)||nearPrev(w,prev))continue;    // basmala / isti'adha / repeating (or a piece of) the words just before
       rest.push(w);
     }
@@ -676,7 +678,7 @@ function onChunk(raw){
   if(!speaking){
     noise=noise*0.97+rms*0.03;
     pre.push(c);preLen+=c.length;while(preLen>SR*0.35)preLen-=pre.shift().length;
-    if(rms>thr){speaking=true;silentMs=0;seg=pre.slice();segLen=preLen;pre=[];preLen=0;segStart=pos;segId++;anchor={sample:0,start:pos,ctx:null};progressAt=0;ctcFrom=0;ctcSeen={}}
+    if(rms>thr){speaking=true;silentMs=0;seg=pre.slice();segLen=preLen;pre=[];preLen=0;segStart=pos;segId++;anchor={sample:0,start:pos,ctx:null};progressAt=0;ctcFrom=0;ctcSeen={};confEnd=0}
     return;
   }
   seg.push(c);segLen+=c.length;
@@ -735,7 +737,7 @@ fetch('data/quran.json').then(r=>r.json()).then(D=>{
 if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدعوم',true);else startWorker();
 
 /* test hooks */
-window.__check=(a,f,start)=>{if(ready&&!busy){if(start!=null)pos=start;segId++;ctcFrom=0;ctcSeen={};window.__lastMs=0;busy=true;worker.postMessage({type:'ctc',final:!!f,id:++reqId,segId,offset:0,audio:a},[a.buffer])}};
+window.__check=(a,f,start)=>{if(ready&&!busy){if(start!=null)pos=start;segId++;ctcFrom=0;ctcSeen={};confEnd=0;window.__lastMs=0;busy=true;worker.postMessage({type:'ctc',final:!!f,id:++reqId,segId,offset:0,audio:a},[a.buffer])}};
 // simulate a live breath: feed audio in 0.2 s steps through the real pipeline (no microphone)
 window.__stream=async(a)=>{
   ctx={sampleRate:SR};speaking=false;seg=[];segLen=0;pre=[];preLen=0;noise=0.004;trims=0;const log=[];
@@ -750,7 +752,7 @@ window.__stream=async(a)=>{
   return {log,pos,errorAt,trims,ms:performance.now()-t0};
 };
 window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
-window.__jump=c=>{location.hash='#surah-'+c};window.__setPos=i=>{pos=i;segStart=i};window.__pace=()=>pace;window.__setErr=i=>{fail(i)};
+window.__jump=c=>{location.hash='#surah-'+c};window.__setPos=i=>{pos=i;segStart=i};window.__clearErr=()=>{cancelFail();if(errorAt!==null){E[errorAt].state='';errorAt=null;paint()}window.__failInfo=null};window.__pace=()=>pace;window.__setErr=i=>{fail(i)};
 window.__speech=(ws,f,fresh)=>{speechOn=true;if(fresh)speechDone=0;onSpeech(ws,f)};window.__hits=()=>({speechHits,whisperHits,ctcRuns});window.__speechState=()=>({speechBroken,speechOn});window.__fakeTry=()=>{SS.setItem('speech-try','1')};
 }
 </script>
