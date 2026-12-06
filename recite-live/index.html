@@ -541,6 +541,7 @@ function sendLive(){
   const a=all.slice(ctcFrom);busy=true;
   worker.postMessage({type:'ctc',id:++reqId,segId,offset:ctcFrom,audio:a},[a.buffer]);
 }
+function nearPrev(w,prev){for(const p of prev){if(p===w||(p.length>=3&&lev(w,p)<=1)||(w.length<=3&&p.endsWith(w)))return true}return false}
 const IGNORE=new Set(['بسم','الله','الرحمن','الرحيم','اعوذ','بالله','من','الشيطن','الشيطان','الرجيم']);
 function onCtc(m){
   busy=false;ctcRuns++;ctcMs.push(m.ms);if(ctcMs.length>20)ctcMs.shift();
@@ -584,12 +585,12 @@ function onCtc(m){
     for(let i=restFrom;i<ws.length;i++){
       const [w,a,b]=ws[i];
       if(!isDone(i,b))continue;                       // still being said
-      if(IGNORE.has(w)||prev.has(w))continue;         // basmala / isti'adha / repeating the words just before
+      if(IGNORE.has(w)||nearPrev(w,prev))continue;    // basmala / isti'adha / repeating (or a piece of) the words just before
       rest.push(w);
     }
     // stopped in the middle of the expected word: not a mistake
     if(rest.length&&E[pos].R.startsWith(rest[rest.length-1])&&rest[rest.length-1]!==E[pos].R)rest.pop();
-    if(rest.length>=(m.final?1:2))suspectFail(pos);
+    if(rest.length>=(m.final?1:2)){window.__failInfo={final:m.final,heard:ws.map(x=>x[0]),rest,restFrom,pos,exp:E.slice(Math.max(0,pos-3),pos+2).map(e=>e.R)};suspectFail(pos)}
   }
   for(const k in ctcSeen)if(+k<pos)delete ctcSeen[k];
   pump();
@@ -688,7 +689,8 @@ function endSegment(){
   speaking=false;
   if(segLen/SR>0.4){
     const all=concat(seg,segLen);
-    pendingFinal={audio:all.slice(ctcFrom),offset:ctcFrom,segId};
+    const from=Math.max(0,Math.min(ctcFrom,segLen-Math.round(2.0*SR)));   // the pause check gets at least 2 s of context
+    pendingFinal={audio:all.slice(from),offset:from,segId};
     pump();
   }
   seg=[];segLen=0;
