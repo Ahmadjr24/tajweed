@@ -428,7 +428,7 @@ function fail(j){
   if(j>=N)return;
   if(errorAt!==j){E[j].errs++;E[j].failT=performance.now()}
   errorAt=j;pos=j;E[j].state='err';
-  const end=surahEnd[E[j].c];for(let x=j+1;x<end;x++)if(E[x].state)E[x].state='';
+  const end=surahEnd[E[j].c];E[j].early=false;for(let x=j+1;x<end;x++){if(E[x].state)E[x].state='';E[x].early=false}
   paint(j,end);status('خطأ — اقرأ الكلمة الحمراء',true);reveal(j);
 }
 // a surah is finished: show its result and carry straight on into the next one
@@ -448,7 +448,7 @@ function nextSurah(c){const ks=Object.keys(surahStart).map(Number).sort((a,b)=>a
 function openAt(i){
   if(listening)stopListening();
   cur=E[i].c;
-  for(let x=0;x<N;x++){if(E[x].state||E[x].errs){E[x].state='';E[x].errs=0}}
+  for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early){E[x].state='';E[x].errs=0;E[x].early=false}}
   cancelFail();pos=i;errorAt=null;done=false;segStart=i;speechDone=0;
   for(const p of [...drawn]){drawn.delete(p);$('p'+p).innerHTML=''}
   const p=pageOf(i);drawPage(p);if(p>1)drawPage(p-1);
@@ -732,43 +732,58 @@ function sendLive(){
 }
 function nearPrev(w,prev){for(const p of prev){if(p===w||(p.length>=3&&lev(w,p)<=1)||(w.length<=3&&p.endsWith(w)))return true}return false}
 const IGNORE=new Set(['بسم','الله','الرحمن','الرحيم','اعوذ','بالله','من','الشيطن','الشيطان','الرجيم']);
+let earlyN=0,rollN=0;const earlySeen={};
 function onCtc(m){
   busy=false;ctcRuns++;ctcMs.push(m.ms);if(ctcMs.length>20)ctcMs.shift();
   if(DEBUG)dbg({ms:m.ms,model:'stream',final:m.final,sent:m.sec&&m.sec.toFixed(1)});
   const same=m.segId===segId;
   if((!same&&!m.final)||done||cur==null||pos>=N)return pump();
   const ws=m.ws,now=(m.offset/SR)+m.sec,end=surahEnd[E[pos].c];
+  if(window.__tr)window.__tr.push({t:+now.toFixed(2),pos,ws:ws.map(w=>w[0]),tail:m.tail,fin:m.final,from:+(m.offset/SR).toFixed(2)});
   const isDone=(i,b)=>m.final||i!==m.tail||(m.nf-1-b)*0.04>=0.12;   // at a pause every heard word is complete
   // runs of heard words that match the expected words (from a few words back, for context and repeats)
-  let best=null,anyRun=null;const lo=Math.max(surahStart[E[pos].c],pos-6),hiJ=Math.min(end-1,pos+(errorAt===pos?1:0));
+  let best=null,anyRun=null,top=null;const lo=Math.max(surahStart[E[pos].c],pos-6),hiJ=Math.min(end-1,pos+(errorAt===pos?1:0));
   for(let i0=0;i0<ws.length;i0++)for(let j0=lo;j0<=hiJ;j0++){
     if(ws[i0][0]!==E[j0].R)continue;
     let i=i0,j=j0;while(i<ws.length&&j<end){if(ws[i][0]===E[j].R){i++;j++}else if(j+1<end&&ws[i][0]===E[j].R+E[j+1].R){i++;j+=2}else break}
     if(j>pos&&(!best||j>best.j))best={i0,j0,j};
+    if(j>=pos&&(!top||j>top.j||(j===top.j&&i>top.i)))top={i0,j0,i,j};
     if(i0<=1&&j0<pos&&(!anyRun||i>anyRun.iEnd))anyRun={iEnd:i};   // repeating the words just before, at the start of what was heard
   }
-  let restFrom=anyRun?anyRun.iEnd:0;
+  let restFrom=anyRun?anyRun.iEnd:0,confB=-1;
   if(best){
-    let upto=pos,last=-1,lastB=0;
+    let upto=pos,last=-1,lastB=0,early=[];
     const steps=[];{let i=best.i0,j=best.j0;while(j<best.j){const two=ws[i][0]!==E[j].R;steps.push([i,j,two]);j+=two?2:1;i++}}
     let stopI=best.i0+steps.length;
     for(const [i,j0,two] of steps){
       const b=ws[i][2],j=two?j0+1:j0;
-      if(j<pos)continue;
-      // the newest word is complete when something follows it, or it stayed the same for a moment
-      if(!isDone(i,b)){if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}
-      upto=j+1;last=j;lastB=b;
+      const fin=isDone(i,b);
+      if(j<pos){   // a word shown early: confirmed once heard whole (or heard the same for a moment)
+        if(E[j].early){if(earlySeen[j]==null)earlySeen[j]=now;if(fin||now-earlySeen[j]>=STAB){E[j].early=false;delete earlySeen[j];confB=Math.max(confB,b)}}
+        continue}
+      // the newest word, still being said: show it now if it is long enough to be sure, else wait a moment
+      if(!fin){if(E[j].R.length>=3){early.push(j);earlySeen[j]=now}else{if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}}
+      upto=j+1;last=j;if(fin)confB=Math.max(confB,b);
     }
     restFrom=Math.max(restFrom,stopI);
     if(last>=0){
       if(best.j0===pos+1&&errorAt===pos){if(upto-best.j0>=2){skips++;accept(best.j0,upto)}}
       else if(best.j0<=pos||errorAt===null){accept(pos,upto)}
-      if(pos>=upto&&same){
-        progressAt=segLen;
-        const endS=m.offset+Math.round((lastB+1)*0.04*SR);ctcFrom=Math.max(0,endS-Math.round(CTX*SR));confEnd=Math.max(confEnd,endS);
-      }
+      if(pos>=upto){for(const j of early)E[j].early=true;if(same)progressAt=segLen}
     }
   }
+  // no new words, but a word shown early may now be heard whole: let the window move on
+  if(!best&&top&&top.j0!=null){let i=top.i0,j=top.j0;while(j<top.j){const two=ws[i][0]!==E[j].R,jj=two?j+1:j,b=ws[i][2];
+    if(E[jj].early){if(earlySeen[jj]==null)earlySeen[jj]=now;if(isDone(i,b)||now-earlySeen[jj]>=STAB){E[jj].early=false;delete earlySeen[jj];confB=Math.max(confB,b)}}
+    j+=two?2:1;i++}}
+  // the word being said now: its first letters already match the expected word -> show it straight away
+  if(!top&&ws.length)top={i:ws.length-1,j:pos};   // nothing matched (misheard context): judge the newest word alone
+  if(top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])){
+    const h=ws[top.i][0],x=E[pos].R;
+    if(h.length>=3&&h.length<x.length&&x.startsWith(h)&&h.length>=Math.ceil(x.length*0.5)){const j=pos;accept(j,j+1);E[j].early=true;earlyN++;if(same)progressAt=segLen;restFrom=ws.length}
+  }
+  // only words heard whole move the window on (a word shown early may still turn out different)
+  if(same&&confB>=0){const endS=m.offset+Math.round((confB+1)*0.04*SR);ctcFrom=Math.max(0,endS-Math.round(CTX*SR));confEnd=Math.max(confEnd,endS)}
   // what was heard after the matching words: a different word (or a skipped one) is a mistake
   if(pos<N&&!done){
     const prev=new Set();for(let k=Math.max(surahStart[E[pos].c],pos-6);k<pos;k++)prev.add(E[k].R);
@@ -783,9 +798,12 @@ function onCtc(m){
     }
     // stopped in the middle of the expected word: not a mistake
     if(rest.length&&E[pos].R.startsWith(rest[rest.length-1])&&rest[rest.length-1]!==E[pos].R)rest.pop();
-    if(rest.length>=(m.final?1:2)){window.__failInfo={final:m.final,heard:ws.map(x=>x[0]),rest,restFrom,pos,exp:E.slice(Math.max(0,pos-3),pos+2).map(e=>e.R)};suspectFail(pos)}
+    if(rest.length>=(m.final?1:2)){
+      if(pos>0&&E[pos-1].early){rollN++;const k=pos-1;E[k].early=false;E[k].state='';pos=k;paint(k,k+1)}
+      window.__failInfo={final:m.final,heard:ws.map(x=>x[0]),rest,restFrom,pos,exp:E.slice(Math.max(0,pos-3),pos+2).map(e=>e.R)};suspectFail(pos)}
   }
   for(const k in ctcSeen)if(+k<pos)delete ctcSeen[k];
+  for(const k in earlySeen)if(+k<pos-8||!E[k].early)delete earlySeen[k];
   pump();
 }
 function sendFinal(f){
@@ -942,7 +960,7 @@ window.__stream=async(a)=>{
   const tw=performance.now();while((busy||pendingFinal)&&performance.now()-tw<15000)await new Promise(r=>setTimeout(r,20));
   return {log,pos,errorAt,trims,ms:performance.now()-t0};
 };
-window.__errs=i=>E[i].errs;window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
+window.__ctc=(ws,tail,nf,fin)=>onCtc({segId,offset:0,sec:nf*0.04,ws,tail,nf,final:fin,ms:1});window.__early=()=>({earlyN,rollN,ctcMs:ctcMs.slice()});window.__R=i=>[E[i].R,E[i].u,E[i].early||false];window.__errs=i=>E[i].errs;window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
 window.__jump=c=>{location.hash='#surah-'+c};window.__setPos=i=>{pos=i;segStart=i};window.__clearErr=()=>{cancelFail();if(errorAt!==null){E[errorAt].state='';errorAt=null;paint()}window.__failInfo=null};window.__pace=()=>pace;window.__setErr=i=>{fail(i)};
 window.__speech=(ws,f,fresh)=>{speechOn=true;if(fresh)speechDone=0;onSpeech(ws,f)};window.__hits=()=>({speechHits,whisperHits,ctcRuns});window.__speechState=()=>({speechBroken,speechOn});window.__fakeTry=()=>{SS.setItem('speech-try','1')};
 }
