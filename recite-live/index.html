@@ -377,12 +377,10 @@ try{
 }catch(e){}
 const LITE=crashes>=1||location.search.includes('lite'),FORCE_CPU=crashes>=2||location.search.includes('cpu');window.__crashes=crashes;
 const workerSrc=`
-import {AutoTokenizer, AutoProcessor, env} from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.webgpu.min.mjs';
+import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/ort.wasm.min.mjs';
 ort.env.wasm.wasmPaths='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
 ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||1):1;
-const CACHE='quran-live-v1',PROMPT=[50258,50272,50359,50363],EOT=50257;
-let proc,tok,backend='wasm',VOCAB=null,KEEP=null,NEW=null;const M={};const prog={};const tcache=new Map();
+const CACHE='quran-live-v2';const prog={};
 function report(){let l=0,t=0;for(const k in prog){l+=prog[k][0];t+=prog[k][1]}self.postMessage({type:'progress',loaded:l,total:t})}
 async function getFile(url,size){
   let cache=null;try{cache=await caches.open(CACHE);const hit=await cache.match(url);if(hit){prog[url]=[size,size];report();return new Uint8Array(await hit.arrayBuffer())}}catch(e){}
@@ -394,89 +392,6 @@ async function getFile(url,size){
   try{if(cache)await cache.put(url,new Response(buf))}catch(e){}
   return buf;
 }
-async function loadVocab(url){const j=await (await fetch(url)).json();VOCAB=[];for(const [k,v] of Object.entries(j.model.vocab))VOCAB[v]=k;for(const t of j.added_tokens||[])VOCAB[t.id]=null}
-const vcache=new Map();
-function isVowel(id){if(!vcache.has(id))vcache.set(id,/^[\\u064B-\\u0652]+$/.test(tok.decode([id])));return vcache.get(id)}
-async function encode(model,audio){
-  let n=Math.min(3000,Math.ceil(audio.length/160)+100);n+=n%2;
-  const wav=new Float32Array(n*160);wav.set(audio.subarray(0,Math.min(audio.length,n*160)));
-  const x=await proc.feature_extractor._extract_fbank_features(wav);
-  const F=x.dims[x.dims.length-1];
-  const sl=new Float32Array(80*n);for(let r=0;r<80;r++)sl.set(x.data.subarray(r*F,r*F+n),r*n);
-  return (await model.enc.run({input_features:new ort.Tensor('float32',sl,[1,80,n])})).last_hidden_state;
-}
-// word timing from the alignment heads: normalise, median-filter, average, then dynamic time warping
-function dtwStarts(att,spans){
-  const [K,L,T]=att.dims,d=att.data;if(!spans.length||!T)return [];
-  const r0=spans[0][0],r1=spans[spans.length-1][1],n=r1-r0,W=new Float32Array(n*T);
-  for(let k=0;k<K;k++){
-    for(let j=0;j<T;j++){let mu=0,sd=0;for(let i=0;i<n;i++)mu+=d[(k*L+r0+i)*T+j];mu/=n;for(let i=0;i<n;i++){const v=d[(k*L+r0+i)*T+j]-mu;sd+=v*v}sd=Math.sqrt(sd/n)+1e-6;
-      for(let i=0;i<n;i++)W[i*T+j]+=(d[(k*L+r0+i)*T+j]-mu)/sd/K}
-  }
-  const F=new Float32Array(n*T),buf=new Float32Array(7);
-  for(let i=0;i<n;i++)for(let j=0;j<T;j++){for(let q=-3;q<=3;q++){const jj=Math.min(T-1,Math.max(0,j+q));buf[q+3]=W[i*T+jj]}buf.sort();F[i*T+j]=buf[3]}
-  const cost=new Float32Array((n+1)*(T+1)).fill(Infinity),tr=new Uint8Array((n+1)*(T+1));cost[0]=0;
-  for(let i=1;i<=n;i++)for(let j=1;j<=T;j++){const a=cost[(i-1)*(T+1)+j-1],b=cost[(i-1)*(T+1)+j],c=cost[i*(T+1)+j-1];let k=0,m=a;if(b<m){m=b;k=1}if(c<m){m=c;k=2}cost[i*(T+1)+j]=-F[(i-1)*T+j-1]+m;tr[i*(T+1)+j]=k}
-  const first=new Int32Array(n).fill(T);let i=n,j=T;
-  while(i>0&&j>0){first[i-1]=Math.min(first[i-1],j-1);const k=tr[i*(T+1)+j];if(k===0){i--;j--}else if(k===1)i--;else j--}
-  return spans.map(([a,b])=>{let f=T;for(let q=a;q<b;q++)f=Math.min(f,first[q-r0]);return f*0.02});
-}
-// one decoder pass: ctx words are given as context and not graded; then how many expected words did the reciter say?
-// The model returns, per position, only: best token, probability of the expected token, probability of "end" (not the full vocabulary).
-const CAP=220;
-async function verify(model,h,wt,ctx,wantTimes){
-  let tot=PROMPT.length,k=0;while(k<wt.length&&tot+wt[k].length<=CAP){tot+=wt[k].length;k++}
-  wt=wt.slice(0,k);
-  const ids=PROMPT.concat(...wt),tg=ids.slice(1).concat([EOT]);
-  const nid=x=>{const v=NEW.get(x);return v===undefined?NEW.get(EOT):v};
-  const out=await model.dec.run({input_ids:new ort.Tensor('int64',BigInt64Array.from(ids.map(x=>BigInt(nid(x)))),[1,ids.length]),encoder_hidden_states:h,targets:new ort.Tensor('int64',BigInt64Array.from(tg.map(x=>BigInt(nid(x)))),[1,tg.length])});
-  const A=out.arg.data,P=out.pt.data,PE=out.peot.data;
-  const argAt=r=>KEEP[Number(A[r])];
-  let row=PROMPT.length-1,matched=0,ended=false,pEnd=0;const spans=[],mps=[];
-  for(let w=0;w<ctx&&w<wt.length;w++){spans.push([row+1,row+1+wt[w].length]);row+=wt[w].length}
-  for(const ts of wt.slice(ctx)){
-    pEnd=PE[row];
-    if(matched>0&&pEnd>0.2&&pEnd>P[row]){ended=true;break}
-    const wstr=ts.map(t=>VOCAB[t]).join('');let off=0,ok=true,mp=1;const r0=row;
-    for(let q=0;q<ts.length;q++){
-      const t=ts[q],am=argAt(row),p=P[row];
-      if(!(am===t||p>=0.05)){
-        const a=VOCAB[am],rem=wstr.slice(off);
-        const split=a&&(rem.startsWith(a)||a.startsWith(rem));
-        const waqf=q===ts.length-1&&isVowel(t)&&(am===EOT||isVowel(am)||(VOCAB[am]||'').startsWith('\\u0120'));
-        if(!split&&!waqf){ok=false;break}
-      }
-      mp=Math.min(mp,p);off+=VOCAB[t].length;row++;
-    }
-    if(!ok)break;
-    spans.push([r0+1,row+1]);mps.push(mp);matched++;
-  }
-  // everything we checked was said: never treat the words beyond the check as wrong
-  const all=matched===wt.length-ctx;
-  if(!ended&&all){pEnd=PE[row];ended=argAt(row)===EOT||pEnd>0.2}
-  const starts=wantTimes&&out.attn?dtwStarts(out.attn,spans):null;
-  return {matched,ended,full:all,pEnd,starts,mps};
-}
-function candTokens(c){
-  const cx=(c.ctx||[]).map(([sp,nsp,k],i)=>i===0?nsp.concat(sp.slice(k)):sp);
-  const pre=(c.pre||[]).map((w,i)=>tok.encode((i||cx.length?' ':'')+w,{add_special_tokens:false}));
-  const ws=c.ws.map(([sp,nsp,k],i)=>(i===0&&!pre.length&&!cx.length)?nsp.concat(sp.slice(k)):sp);
-  return {wt:cx.concat(pre,ws),nc:cx.length,np:pre.length};
-}
-async function check(model,audio,cands,final,wantTimes){
-  const h=await encode(model,audio);
-  let best=null;
-  for(const c of cands){
-    const {wt,nc,np}=candTokens(c);
-    const v=await verify(model,h,wt,nc,wantTimes);
-    if(np&&v.matched<np)continue;
-    const r={start:c.start,matched:v.matched-np,ended:v.ended,full:v.full,pEnd:v.pEnd,starts:v.starts?v.starts.slice(nc+np):null,mps:v.mps.slice(np),primary:c===cands[0]};
-    if(!best||r.matched>best.matched)best=r;
-    if(r.matched>0)break;
-  }
-  return best||{start:cands[0].start,matched:0,ended:false,full:false,pEnd:0,primary:true};
-}
-// ===== Streaming Quran model (Abdou/quran-asr-small, MIT): Conformer-CTC over Arabic letters, Kaldi fbank input =====
 let CTC=null,CTOK=null;
 const FB=(()=>{ // Kaldi fbank: 25 ms povey window, 10 ms shift, 512-pt FFT, 80 mel bins 20 Hz..8 kHz, preemph 0.97, DC removal, log power
   const L=400,S=160,NF=512,NB=80,sr=16000,mel=f=>1127*Math.log(1+f/700),ml=mel(20),mh=mel(8000),dl=(mh-ml)/(NB+1);
@@ -515,83 +430,20 @@ async function ctcWords(audio){
   if(cur){ws.push([cur,f0,last]);tail=ws.length-1}
   return {ws,tail,nf};
 }
-const FILES={base:{e4:18758303,d4:18489546,e8:23142939,d8:26485569},tiny:{e4:9011515,d4:7904031,e8:10085983,d8:10357767}};
-async function loadSet(base,q,opts){
-  const out={};
-  for(const name of ['base']){
-    const dir=base+'quran-whisper-'+name+'/onnx/',f=FILES[name];
-    const enc=await ort.InferenceSession.create(await getFile(dir+'encoder_'+q+'.onnx',f['e'+q[1]]),opts);
-    const dec=await ort.InferenceSession.create(await getFile(dir+'decoder_'+q+'.onnx',f['d'+q[1]]),opts);
-    out[name]={enc,dec};
-  }
-  return out;
-}
-async function loadModels(base){
-  let gpu=false;
-  try{if(!self.__nogpu&&self.navigator&&navigator.gpu)gpu=!!(await navigator.gpu.requestAdapter())}catch(e){}
-  if(gpu){
-    try{
-      const s=await loadSet(base,'q4',{executionProviders:['webgpu','wasm'],graphOptimizationLevel:'all'});
-      self.postMessage({type:'progress',status:'init'});
-      M.base=s.base;M.tiny=s.tiny||s.base;backend='webgpu';
-      // quick speed test on ~3 s of audio; if the graphics chip is slow on this device, use the CPU instead
-      const test=new Float32Array(48000);for(let i=0;i<test.length;i++)test[i]=Math.sin(i/9)*0.05;
-      const w=[tok.encode('\\u0628\\u0650\\u0633\\u0652\\u0645\\u0650',{add_special_tokens:false})];
-      await verify(M.base,await encode(M.base,test),w,0,false);
-      let t=performance.now();for(let k=0;k<2;k++)await verify(M.base,await encode(M.base,test),w,0,false);t=(performance.now()-t)/2;
-      self.__gpuMs=Math.round(t);
-      if(t<=self.__gpuLimit&&false){
-        // the small live model is often faster on the CPU on phones: measure both and keep the faster
-        try{
-          const dir=base+'quran-whisper-tiny/onnx/',f=FILES.tiny,o={executionProviders:['wasm']};
-          const cpu={enc:await ort.InferenceSession.create(await getFile(dir+'encoder_q8.onnx',f.e8),o),dec:await ort.InferenceSession.create(await getFile(dir+'decoder_q8.onnx',f.d8),o)};
-          const a2=test.subarray(0,40000),ws=['\u0628\u0650\u0633\u0652\u0645\u0650','\u0627\u0644\u0644\u0651\u064e\u0647\u0650'].map((x,i)=>tok.encode((i?' ':'')+x,{add_special_tokens:false}));
-          const bench=async md=>{await verify(md,await encode(md,a2),ws,0,true);const t0=performance.now();for(let k=0;k<3;k++)await verify(md,await encode(md,a2),ws,0,true);return (performance.now()-t0)/3};
-          const tg=await bench(M.tiny),tc=await bench(cpu);
-          self.__tinyMs=[Math.round(tg),Math.round(tc)];
-          if(tc<tg){M.tiny=cpu;self.__tinyOn='cpu'}else self.__tinyOn='gpu';
-        }catch(e){console.warn('tiny cpu bench failed',e)}
-        return;
-      }
-      console.warn('webgpu slow ('+Math.round(t)+' ms), using cpu');for(const k in prog)delete prog[k];
-    }catch(e){console.warn('webgpu failed, using cpu',e);for(const k in prog)delete prog[k]}
-  }
-  const s=await loadSet(base,'q8',{executionProviders:['wasm']});
-  self.postMessage({type:'progress',status:'init'});
-  M.base=s.base;M.tiny=s.tiny||s.base;backend='wasm';
-}
 self.onmessage=async e=>{
   const m=e.data;
   if(m.type==='load'){
     try{
-      if(m.forceWasm)self.__nogpu=true;if(m.lite)self.__lite=true;self.__gpuLimit=m.gpuLimit||350;
-      env.allowLocalModels=false;env.allowRemoteModels=true;env.remoteHost=m.base;env.remotePathTemplate='{model}/';
-      const [p,t]=await Promise.all([AutoProcessor.from_pretrained('quran-whisper-base'),AutoTokenizer.from_pretrained('quran-whisper-base')]);
-      proc=p;tok=t;await loadVocab(m.base+'quran-whisper-base/tokenizer.json');
-      KEEP=await (await fetch(m.base+'quran-whisper-base/vocab_keep.json')).json();NEW=new Map(KEEP.map((o,i)=>[o,i]));
-      await loadModels(m.base);
       CTOK=(await (await fetch(m.base+'quran-ctc/tokens.txt')).text()).trim().split(/\\s*\\n/).map(l=>l.split(' ')[0]);
-      CTC=await ort.InferenceSession.create(await getFile(m.base+'quran-ctc/model.int8.onnx',36081762),{executionProviders:['wasm']});
+      const buf=await getFile(m.base+'quran-ctc/model.int8.onnx',36081762);
+      self.postMessage({type:'progress',status:'init'});
+      CTC=await ort.InferenceSession.create(buf,{executionProviders:['wasm']});
       await ctcWords(new Float32Array(16000));
-      for(const k of ['base']){const h=await encode(M[k],new Float32Array(16000));await verify(M[k],h,[tok.encode('\\u0628\\u0650\\u0633\\u0652\\u0645\\u0650',{add_special_tokens:false})],0,true)}
-      self.postMessage({type:'ready',backend,gpuMs:self.__gpuMs,tinyOn:self.__tinyOn||backend,tinyMs:self.__tinyMs});
+      self.postMessage({type:'ready',backend:'stream'});
     }catch(err){self.postMessage({type:'error',msg:String(err&&err.message||err)})}
-  }else if(m.type==='decode'){
-    self.postMessage({type:'decoded',texts:m.words.map(t=>tok.decode(t,{skip_special_tokens:true}).trim())});
   }else if(m.type==='ctc'){
-    try{const t0=performance.now();const r=await ctcWords(m.audio);self.postMessage({type:'ctc',id:m.id,segId:m.segId,offset:m.offset,sec:m.audio.length/16000,...r,ms:performance.now()-t0})}
-    catch(err){self.postMessage({type:'ctc',id:m.id,segId:m.segId,offset:m.offset,ws:[],tail:null,nf:0,err:String(err)})}
-  }else if(m.type==='check'){
-    try{
-      const t0=performance.now();
-      // while speaking: the small fast model on the audio since the anchor; at a pause: the main model
-      const model=(m.final||m.useBase)?M.base:M.tiny;
-      let r=await check(model,m.audio,m.cands,m.final,!m.final);
-      let used='trim';
-      // a suspected mistake on trimmed audio is re-checked on the whole breath before it counts
-      if(m.final&&m.fullAudio&&!(r.ended||r.full||r.pEnd>0.001)){r=await check(M.base,m.fullAudio,m.fullCands,true,false);used='full'}
-      self.postMessage({type:'result',id:m.id,segId:m.segId,final:m.final,offset:m.offset,sec:m.audio.length/16000,...r,used,model:(m.final||m.useBase)?'base':'tiny',sent:+(m.audio.length/16000).toFixed(1),ms:performance.now()-t0});
-    }catch(err){self.postMessage({type:'result',id:m.id,final:m.final,start:m.cands[0].start,matched:0,ended:false,err:String(err)})}
+    try{const t0=performance.now();const r=await ctcWords(m.audio);self.postMessage({type:'ctc',id:m.id,segId:m.segId,final:!!m.final,offset:m.offset,sec:m.audio.length/16000,...r,ms:performance.now()-t0})}
+    catch(err){self.postMessage({type:'ctc',id:m.id,segId:m.segId,final:!!m.final,offset:m.offset,sec:0,ws:[],tail:null,nf:0,err:String(err)})}
   }
 };`;
 
@@ -604,9 +456,9 @@ function startWorker(){
       if(m.status==='init'){status('تهيئة النموذج…');bar.style.width='100%'}
       else if(m.total){bar.style.width=(100*m.loaded/m.total).toFixed(1)+'%';status(`تحميل النموذج ${(m.loaded/1e6).toFixed(0)} / ${(m.total/1e6).toFixed(0)} م.ب`)}
     }else if(m.type==='ready'){
-      ready=true;window.__backend=m.backend+(LITE?' lite':'');window.__tinyOn=m.tinyOn;window.__tinyMs=m.tinyMs;if(speechNote==='crashed'){speechNote='';setTimeout(()=>{if(!listening&&cur!=null)status('التعرّف السريع لا يعمل مع Whisper على هذا الجهاز — نتابع بـ Whisper')},50)}if(dataReady)worker.postMessage({type:'decode',words:E.map(e=>e.sp)});bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status(crashes?'وضع خفيف (لتفادي إعادة التحميل) — اضغط وابدأ':'اضغط وابدأ القراءة'+(m.backend==='webgpu'?' · GPU':''));
+      ready=true;window.__backend=m.backend;if(speechNote==='crashed'){speechNote='';setTimeout(()=>{if(!listening&&cur!=null)status('التعرّف السريع للجهاز متوقف على هذا الجهاز')},50)}bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة');
     }else if(m.type==='ctc'){
-      onCtc(m);
+      window.__lastMs=m.ms||1;onCtc(m);
     }else if(m.type==='decoded'){
       m.texts.forEach((t,i)=>{const L=letters(t.replace(/\s+/g,''));if(L&&E[i])E[i].L=L});
     }else if(m.type==='error'){
@@ -618,7 +470,7 @@ function startWorker(){
     }
   };
   worker.onerror=()=>status('هذا المتصفح لا يدعم تشغيل النموذج',true);
-  worker.postMessage({type:'load',base:BASE,forceWasm:FORCE_CPU,lite:LITE,gpuLimit:location.search.includes('gpu')?1e9:350});
+  worker.postMessage({type:'load',base:BASE});
 }
 function handle(m){
   if(done||m.start==null)return;
@@ -659,7 +511,7 @@ function learnPace(m,s){
   if(!m.starts||m.matched<2)return;
   for(let k=0;k+1<m.matched;k++){const d=m.starts[k+1]-m.starts[k],n=E[s+k].L.length;if(d>0.05&&n>0){const r=d/n;if(r>0.02&&r<0.2)pace=pace*0.85+r*0.15}}
 }
-function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal=null;sendFinal(f)}}
+function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal=null;busy=true;worker.postMessage({type:'ctc',final:true,id:++reqId,segId:f.segId,offset:f.offset,audio:f.audio},[f.audio.buffer])}}
 let anchor={sample:0,start:0,ctx:null},segId=0,trims=0;
 function send(audio,final,start,ctx,offset,useBase){
   const c=cands(start,final,audio.length/SR,ctx);
@@ -673,43 +525,58 @@ let progressAt=0,baseTurn=false,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0;
 const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.5),STAB=+(QP.get('stab')||0.15);
 function sendLive(){
   const all=concat(seg,segLen);
-  const stuck=segLen-progressAt>1.5*SR;
-  baseTurn=stuck&&!baseTurn;
-  if(baseTurn){send(all.slice(anchor.sample),false,anchor.start,anchor.ctx,anchor.sample,true);return}
   const a=all.slice(ctcFrom);busy=true;
   worker.postMessage({type:'ctc',id:++reqId,segId,offset:ctcFrom,audio:a},[a.buffer]);
 }
+const IGNORE=new Set(['بسم','الله','الرحمن','الرحيم','اعوذ','بالله','من','الشيطن','الشيطان','الرجيم']);
 function onCtc(m){
   busy=false;ctcRuns++;ctcMs.push(m.ms);if(ctcMs.length>20)ctcMs.shift();
-  if(DEBUG)dbg({ms:m.ms,model:'stream',final:false,sent:m.sec&&m.sec.toFixed(1)});
-  if(m.segId!==segId||done||cur==null||pos>=N)return pump();
+  if(DEBUG)dbg({ms:m.ms,model:'stream',final:m.final,sent:m.sec&&m.sec.toFixed(1)});
+  const same=m.segId===segId;
+  if((!same&&!m.final)||done||cur==null||pos>=N)return pump();
   const ws=m.ws,now=(m.offset/SR)+m.sec,end=surahEnd[E[pos].c];
-  // find the run of heard words that matches the expected words and reaches furthest past the current word
-  let best=null;const lo=Math.max(surahStart[E[pos].c],pos-6),hiJ=Math.min(end-1,pos+(errorAt===pos?1:0));
+  const isDone=(i,b)=>m.final||i!==m.tail||(m.nf-1-b)*0.04>=0.12;   // at a pause every heard word is complete
+  // runs of heard words that match the expected words (from a few words back, for context and repeats)
+  let best=null,anyRun=null;const lo=Math.max(surahStart[E[pos].c],pos-6),hiJ=Math.min(end-1,pos+(errorAt===pos?1:0));
   for(let i0=0;i0<ws.length;i0++)for(let j0=lo;j0<=hiJ;j0++){
     if(ws[i0][0]!==E[j0].R)continue;
     let i=i0,j=j0;while(i<ws.length&&j<end&&ws[i][0]===E[j].R){i++;j++}
     if(j>pos&&(!best||j>best.j))best={i0,j0,j};
+    if(i0<=1&&j0<pos&&(!anyRun||i>anyRun.iEnd))anyRun={iEnd:i};   // repeating the words just before, at the start of what was heard
   }
+  let restFrom=anyRun?anyRun.iEnd:0;
   if(best){
-    let upto=pos,last=-1,lastA=0,lastB=0;
+    let upto=pos,last=-1,lastB=0,stopI=best.i0+(best.j-best.j0);
     for(let q=0;q<best.j-best.j0;q++){
-      const i=best.i0+q,j=best.j0+q,[w,a,b]=ws[i];
+      const i=best.i0+q,j=best.j0+q,b=ws[i][2];
       if(j<pos)continue;
-      // a word is complete when something follows it, or it stayed the same for 0.3 s more audio
-      if(i===m.tail&&(m.nf-1-b)*0.04<0.12){if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB)break}
-      upto=j+1;last=j;lastA=a;lastB=b;
+      // the newest word is complete when something follows it, or it stayed the same for a moment
+      if(!isDone(i,b)){if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}
+      upto=j+1;last=j;lastB=b;
     }
+    restFrom=Math.max(restFrom,stopI);
     if(last>=0){
       if(best.j0===pos+1&&errorAt===pos){if(upto-best.j0>=2){skips++;accept(best.j0,upto)}}
       else if(best.j0<=pos||errorAt===null){accept(pos,upto)}
-      if(pos>=upto){
+      if(pos>=upto&&same){
         progressAt=segLen;
         const endS=m.offset+Math.round((lastB+1)*0.04*SR);ctcFrom=Math.max(0,endS-Math.round(CTX*SR));
-        const st=m.offset+Math.round(lastA*0.04*SR);
-        if(st>anchor.sample&&last+1<N)anchor={sample:st,start:last+1,ctx:last};
       }
     }
+  }
+  // what was heard after the matching words: a different word (or a skipped one) is a mistake
+  if(pos<N&&!done){
+    const prev=new Set();for(let k=Math.max(surahStart[E[pos].c],pos-6);k<pos;k++)prev.add(E[k].R);
+    const rest=[];
+    for(let i=restFrom;i<ws.length;i++){
+      const [w,a,b]=ws[i];
+      if(!isDone(i,b))continue;                       // still being said
+      if(IGNORE.has(w)||prev.has(w))continue;         // basmala / isti'adha / repeating the words just before
+      rest.push(w);
+    }
+    // stopped in the middle of the expected word: not a mistake
+    if(rest.length&&E[pos].R.startsWith(rest[rest.length-1])&&rest[rest.length-1]!==E[pos].R)rest.pop();
+    if(rest.length>=(m.final?1:2))suspectFail(pos);
   }
   for(const k in ctcSeen)if(+k<pos)delete ctcSeen[k];
   pump();
@@ -730,7 +597,7 @@ function dbg(m){
   dbgMs.push(m.ms);if(dbgMs.length>20)dbgMs.shift();
   const avg=dbgMs.reduce((a,b)=>a+b,0)/dbgMs.length;
   const cavg=ctcMs.length?Math.round(ctcMs.reduce((a,b)=>a+b,0)/ctcMs.length):'-';
-  dbgEl.dataset.w=`LIVE ENGINE: stream ${cavg} ms avg (${ctcRuns} runs) | whisper ${window.__backend}\nlast: ${m.model||''} ${m.final?'final':'live'} ${Math.round(m.ms)} ms | audio ${m.sent||'-'} s | skips ${skips}${m.used==='full'?' | re-checked full':''}`;
+  dbgEl.dataset.w=`STREAM ONLY (no Whisper): ${cavg} ms avg, ${ctcRuns} runs\nlast: ${m.final?'pause check':'live'} ${Math.round(m.ms)} ms | audio ${m.sent||'-'} s | skips ${skips}`;
   dbgDraw();
 }
 function dbgSpeech(ws){if(!dbgEl)dbg({ms:0});dbgEl.dataset.s=ws.slice(-4).join(' ');dbgDraw()}
@@ -808,9 +675,7 @@ function endSegment(){
   speaking=false;
   if(segLen/SR>0.4){
     const all=concat(seg,segLen);
-    pendingFinal=anchor.sample>0
-      ?{audio:all.slice(anchor.sample),start:anchor.start,ctx:anchor.ctx,offset:anchor.sample,full:all,fullStart:segStart,segId}
-      :{audio:all,start:segStart,ctx:null,offset:0,segId};
+    pendingFinal={audio:all.slice(ctcFrom),offset:ctcFrom,segId};
     pump();
   }
   seg=[];segLen=0;
@@ -849,13 +714,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListeni
 fetch('data/quran.json').then(r=>r.json()).then(D=>{
   document.fonts.load('20px Hafs').catch(()=>{}).then(()=>{
     buildMushaf(D);
-    Promise.all(PAGES.map(p=>document.fonts.load(`20px qcf${p}`)).concat([document.fonts.load('20px qcf1b'),document.fonts.load('20px SurahNames')])).catch(()=>{}).then(()=>{fitted=false;dataReady=true;route();if(ready)worker.postMessage({type:'decode',words:E.map(e=>e.sp)})});
+    Promise.all(PAGES.map(p=>document.fonts.load(`20px qcf${p}`)).concat([document.fonts.load('20px qcf1b'),document.fonts.load('20px SurahNames')])).catch(()=>{}).then(()=>{fitted=false;dataReady=true;route()});
   });
 }).catch(()=>{book.textContent='تعذّر تحميل المصحف'});
 if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدعوم',true);else startWorker();
 
 /* test hooks */
-window.__check=(a,f,start)=>{if(ready&&!busy){segStart=start??pos;send(a,f,segStart,null,0)}};
+window.__check=(a,f,start)=>{if(ready&&!busy){if(start!=null)pos=start;segId++;ctcFrom=0;ctcSeen={};window.__lastMs=0;busy=true;worker.postMessage({type:'ctc',final:!!f,id:++reqId,segId,offset:0,audio:a},[a.buffer])}};
 // simulate a live breath: feed audio in 0.2 s steps through the real pipeline (no microphone)
 window.__stream=async(a)=>{
   ctx={sampleRate:SR};speaking=false;seg=[];segLen=0;pre=[];preLen=0;noise=0.004;trims=0;const log=[];
