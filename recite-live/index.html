@@ -835,7 +835,7 @@ function send(audio,final,start,ctx,offset,useBase){
 // Live listening: the streaming Quran model runs on the newest audio (with ~2.5 s of confirmed speech before it as context).
 // If it makes no progress for ~1.5 s of speech, the main Whisper model takes a turn.
 let progressAt=0,baseTurn=false,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0,confEnd=0;
-const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||4);
+const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||4),EARLY=QP.has('early');   // showing a word from its first letters: off
 function sendLive(){
   const all=concat(seg,segLen);
   const a=all.slice(ctcFrom);busy=true;
@@ -883,7 +883,7 @@ function onCtc(m){
         continue}
       // the newest word, still being said: show it now if it is long enough to be sure, else wait a moment
       if(!stable(i)){stopI=i;break}
-      if(!fin){if(E[j].R.length>=3){early.push(j);earlySeen[j]=now}else{if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}}
+      if(!fin){if(EARLY&&E[j].R.length>=3){early.push(j);earlySeen[j]=now}else{if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}}
       upto=j+1;last=j;if(fin)confB=Math.max(confB,b);
     }
     restFrom=Math.max(restFrom,stopI);
@@ -899,7 +899,7 @@ function onCtc(m){
     j+=two?2:1;i++}}
   // the word being said now: its first letters already match the expected word -> show it straight away
   if(!top&&ws.length)top={i:ws.length-1,j:pos};   // nothing matched (misheard context): judge the newest word alone
-  if(top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])&&stable(top.i)){
+  if(EARLY&&top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])&&stable(top.i)){
     const h=ws[top.i][0],x=E[pos].R;
     if(h.length>=3&&h.length<x.length&&x.startsWith(h)&&h.length>=Math.ceil(x.length*0.5)){const j=pos;accept(j,j+1);E[j].early=true;earlyN++;if(same)progressAt=segLen;restFrom=ws.length}
   }
