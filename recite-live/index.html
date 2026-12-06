@@ -717,7 +717,7 @@ const FB=(()=>{ // Kaldi fbank: 25 ms povey window, 10 ms shift, 512-pt FFT, 80 
   };
 })();
 // greedy CTC with frame times: [[word,firstFrame,lastFrame],...], index of an unfinished last word, number of frames
-async function ctcWords(audio){
+async function ctcWords(audio,eth=0.01){
   const {data,T}=FB(audio);if(T<4)return {ws:[],tail:null,nf:0};
   const r=await CTC.run({x:new ort.Tensor('float32',data,[1,T,80]),x_lens:new ort.Tensor('int64',BigInt64Array.from([BigInt(T)]),[1])});
   const lp=r.log_probs,nf=lp.dims[1],V=lp.dims[2],d=lp.data;
@@ -726,6 +726,10 @@ async function ctcWords(audio){
     if(k!==prev&&k!==0){const s=CTOK[k];if(s==='\u2581'){if(cur){ws.push([cur,f0,last]);cur=''}}else{if(!cur)f0=t;cur+=s;last=t}}
     prev=k}
   if(cur){ws.push([cur,f0,last]);tail=ws.length-1}
+  // how much of each word's time had a voice in it: the model sometimes writes out words from memory over silence
+  const F=640;for(const w of ws){const a0=w[1]*F,a1=Math.min(audio.length,(w[2]+1)*F);let on=0,all=0;
+    for(let x=a0;x+320<=a1;x+=160){let q=0;for(let y=x;y<x+320;y++)q+=audio[y]*audio[y];all++;if(Math.sqrt(q/320)>=eth)on++}
+    w.push(all?+(on/all).toFixed(2):1)}
   return {ws,tail,nf};
 }
 self.onmessage=async e=>{
@@ -741,7 +745,7 @@ self.onmessage=async e=>{
       self.postMessage({type:'ready',backend:'stream',threads:ort.env.wasm.numThreads,isolated:!!self.crossOriginIsolated});
     }catch(err){self.postMessage({type:'error',msg:String(err&&err.message||err)})}
   }else if(m.type==='ctc'){
-    try{const t0=performance.now();const r=await ctcWords(m.audio);self.postMessage({type:'ctc',id:m.id,segId:m.segId,final:!!m.final,offset:m.offset,sec:m.audio.length/16000,...r,ms:performance.now()-t0})}
+    try{const t0=performance.now();const r=await ctcWords(m.audio,m.eth||0.01);self.postMessage({type:'ctc',id:m.id,segId:m.segId,final:!!m.final,offset:m.offset,sec:m.audio.length/16000,...r,ms:performance.now()-t0})}
     catch(err){self.postMessage({type:'ctc',id:m.id,segId:m.segId,final:!!m.final,offset:m.offset,sec:0,ws:[],tail:null,nf:0,err:String(err)})}
   }
 };`;
@@ -764,7 +768,7 @@ function startWorker(){
     }else if(m.type==='ready'){
       clearTimeout(startTimer);ready=true;window.__backend=m.backend+' x'+m.threads+(m.threads>1?' (multi-core)':'');if(speechNote==='crashed'){speechNote='';setTimeout(()=>{if(!listening&&cur!=null)status('التعرّف السريع للجهاز متوقف على هذا الجهاز')},50)}bar.style.width='0';micBtn.disabled=!(dataReady&&cur!=null);status('اضغط وابدأ القراءة');
     }else if(m.type==='ctc'){
-      window.__lastMs=m.ms||1;onCtc(m);
+      window.__lastMs=m.ms||1;if(m.id===window.__rawId){busy=false;window.__rawRes=m;return}onCtc(m);
     }else if(m.type==='decoded'){
       m.texts.forEach((t,i)=>{const L=letters(t.replace(/\s+/g,''));if(L&&E[i])E[i].L=L});
     }else if(m.type==='error'&&THREADS>1){
@@ -819,7 +823,8 @@ function learnPace(m,s){
   if(!m.starts||m.matched<2)return;
   for(let k=0;k+1<m.matched;k++){const d=m.starts[k+1]-m.starts[k],n=E[s+k].L.length;if(d>0.05&&n>0){const r=d/n;if(r>0.02&&r<0.2)pace=pace*0.85+r*0.15}}
 }
-function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal=null;busy=true;worker.postMessage({type:'ctc',final:true,id:++reqId,segId:f.segId,offset:f.offset,audio:f.audio},[f.audio.buffer])}}
+const ETH=()=>Math.max(0.01,noise*2.5);
+function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal=null;busy=true;worker.postMessage({type:'ctc',final:true,id:++reqId,segId:f.segId,offset:f.offset,audio:f.audio,eth:ETH()},[f.audio.buffer])}}
 let anchor={sample:0,start:0,ctx:null},segId=0,trims=0;
 function send(audio,final,start,ctx,offset,useBase){
   const c=cands(start,final,audio.length/SR,ctx);
@@ -830,22 +835,31 @@ function send(audio,final,start,ctx,offset,useBase){
 // Live listening: the streaming Quran model runs on the newest audio (with ~2.5 s of confirmed speech before it as context).
 // If it makes no progress for ~1.5 s of speech, the main Whisper model takes a turn.
 let progressAt=0,baseTurn=false,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0,confEnd=0;
-const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1);
+const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||4);
 function sendLive(){
   const all=concat(seg,segLen);
   const a=all.slice(ctcFrom);busy=true;
-  worker.postMessage({type:'ctc',id:++reqId,segId,offset:ctcFrom,audio:a},[a.buffer]);
+  worker.postMessage({type:'ctc',id:++reqId,segId,offset:ctcFrom,audio:a,eth:ETH()},[a.buffer]);
 }
 function nearPrev(w,prev){for(const p of prev){if(p===w||(p.length>=3&&lev(w,p)<=1)||(w.length<=3&&p.endsWith(w)))return true}return false}
 const IGNORE=new Set(['بسم','الله','الرحمن','الرحيم','اعوذ','بالله','من','الشيطن','الشيطان','الرجيم']);
-let earlyN=0,rollN=0;const earlySeen={};
+let earlyN=0,rollN=0,lastWin=null;const earlySeen={};
 function onCtc(m){
   busy=false;ctcRuns++;ctcMs.push(m.ms);if(ctcMs.length>20)ctcMs.shift();
   if(DEBUG)dbg({ms:m.ms,model:'stream',final:m.final,sent:m.sec&&m.sec.toFixed(1)});
   const same=m.segId===segId;
   if((!same&&!m.final)||done||cur==null||pos>=N)return pump();
-  const ws=m.ws,now=(m.offset/SR)+m.sec,end=surahEnd[E[pos].c];
-  if(window.__tr)window.__tr.push({t:+now.toFixed(2),pos,ws:ws.map(w=>w[0]),tail:m.tail,fin:m.final,from:+(m.offset/SR).toFixed(2)});
+  // drop words "heard" over silence (written from the model's memory, not from the audio)
+  let ws=[],tailI=null;
+  m.ws.forEach((w,k)=>{if(w[3]==null||w[3]>=0.25){if(k===m.tail)tailI=ws.length;ws.push(w)}});
+  m.tail=tailI;
+  const now=(m.offset/SR)+m.sec,end=surahEnd[E[pos].c];
+  // a live window can also run ahead of the voice: a word counts only once it sits at the same place in two windows in a row
+  const absS=w=>m.offset/SR+w[1]*0.04;
+  const prevW=lastWin&&lastWin.seg===m.segId?lastWin.ws:null;
+  const stable=i=>m.final||(prevW&&prevW.some(p=>(p[0]===ws[i][0]||p[0].startsWith(ws[i][0])||ws[i][0].startsWith(p[0]))&&Math.abs(p[1]-absS(ws[i]))<=0.12));
+  lastWin={seg:m.segId,ws:ws.map(w=>[w[0],absS(w)])};
+  if(window.__tr)window.__tr.push({t:+now.toFixed(2),pos,ws:ws.map(w=>w[0]+':'+w[1]+'-'+w[2]+(w[3]!=null?'p'+w[3]:'')),tail:m.tail,nf:m.nf,fin:m.final,from:+(m.offset/SR).toFixed(2)});
   const isDone=(i,b)=>m.final||i!==m.tail||(m.nf-1-b)*0.04>=0.12;   // at a pause every heard word is complete
   // runs of heard words that match the expected words (from a few words back, for context and repeats)
   let best=null,anyRun=null,top=null;const lo=Math.max(surahStart[E[pos].c],pos-6),hiJ=Math.min(end-1,pos+(errorAt===pos?1:0));
@@ -868,6 +882,7 @@ function onCtc(m){
         if(E[j].early){if(earlySeen[j]==null)earlySeen[j]=now;if(fin||now-earlySeen[j]>=STAB){E[j].early=false;delete earlySeen[j];confB=Math.max(confB,b)}}
         continue}
       // the newest word, still being said: show it now if it is long enough to be sure, else wait a moment
+      if(!stable(i)){stopI=i;break}
       if(!fin){if(E[j].R.length>=3){early.push(j);earlySeen[j]=now}else{if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}}
       upto=j+1;last=j;if(fin)confB=Math.max(confB,b);
     }
@@ -884,7 +899,7 @@ function onCtc(m){
     j+=two?2:1;i++}}
   // the word being said now: its first letters already match the expected word -> show it straight away
   if(!top&&ws.length)top={i:ws.length-1,j:pos};   // nothing matched (misheard context): judge the newest word alone
-  if(top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])){
+  if(top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])&&stable(top.i)){
     const h=ws[top.i][0],x=E[pos].R;
     if(h.length>=3&&h.length<x.length&&x.startsWith(h)&&h.length>=Math.ceil(x.length*0.5)){const j=pos;accept(j,j+1);E[j].early=true;earlyN++;if(same)progressAt=segLen;restFrom=ws.length}
   }
@@ -1006,7 +1021,7 @@ function endSegment(){
   speaking=false;
   if(segLen/SR>0.4){
     const all=concat(seg,segLen);
-    const from=Math.max(0,Math.min(ctcFrom,segLen-Math.round(2.0*SR)));   // the pause check gets at least 2 s of context
+    const from=Math.max(0,Math.min(ctcFrom,segLen-Math.round(FCTX*SR)));   // the pause check gets more context: with too little the model guesses from memory
     pendingFinal={audio:all.slice(from),offset:from,segId};
     pump();
   }
@@ -1066,7 +1081,7 @@ window.__stream=async(a)=>{
   const tw=performance.now();while((busy||pendingFinal)&&performance.now()-tw<15000)await new Promise(r=>setTimeout(r,20));
   return {log,pos,errorAt,trims,ms:performance.now()-t0};
 };
-window.__ctc=(ws,tail,nf,fin)=>onCtc({segId,offset:0,sec:nf*0.04,ws,tail,nf,final:fin,ms:1});window.__early=()=>({earlyN,rollN,ctcMs:ctcMs.slice()});window.__R=i=>[E[i].R,E[i].u,E[i].early||false];window.__errs=i=>E[i].errs;window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
+window.__ctc=(ws,tail,nf,fin)=>onCtc({segId,offset:0,sec:nf*0.04,ws,tail,nf,final:fin,ms:1});window.__raw=a=>new Promise(res=>{const go=()=>{if(busy)return setTimeout(go,10);busy=true;window.__rawRes=null;window.__rawId=++reqId;worker.postMessage({type:'ctc',final:false,id:reqId,segId:-5,offset:0,audio:a},[a.buffer]);const w=()=>window.__rawRes?res({ws:window.__rawRes.ws,nf:window.__rawRes.nf}):setTimeout(w,5);w()};go()});window.__early=()=>({earlyN,rollN,ctcMs:ctcMs.slice()});window.__R=i=>[E[i].R,E[i].u,E[i].early||false];window.__errs=i=>E[i].errs;window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
 window.__jump=c=>{location.hash='#surah-'+c};window.__setPos=i=>{pos=i;segStart=i};window.__clearErr=()=>{cancelFail();if(errorAt!==null){E[errorAt].state='';errorAt=null;paint()}window.__failInfo=null};window.__pace=()=>pace;window.__setErr=i=>{fail(i)};
 window.__speech=(ws,f,fresh)=>{speechOn=true;if(fresh)speechDone=0;onSpeech(ws,f)};window.__hits=()=>({speechHits,whisperHits,ctcRuns});window.__speechState=()=>({speechBroken,speechOn});window.__fakeTry=()=>{SS.setItem('speech-try','1')};
 }
