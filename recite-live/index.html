@@ -85,13 +85,51 @@ body.reading #reader{display:block}
 .x{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer}
 .start{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;background:var(--acc);color:#0b2224;font-weight:600;text-decoration:none;margin-bottom:12px}
 .slist{display:flex;flex-direction:column;gap:8px}
+.me{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-decoration:none;font-size:14.5px}
+.me svg{width:18px;height:18px}
+.badge{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;border-radius:8px;padding:1px 7px;margin-top:3px}
+.badge.good{color:#34c759;background:rgba(52,199,89,.13)}
+.badge.bad{color:var(--err);background:rgba(255,69,58,.13)}
+/* stats */
+#stats{display:none;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 48px}
+body.stats #home{display:none}body.stats #stats{display:block}
+.st-h{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.st-h h1{margin:0;font-size:26px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:24px}
+@media (min-width:620px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tile b{display:block;font-size:28px;font-weight:600;line-height:1.2}
+.tile small{color:var(--dim);font-size:13px}
+.st-sec{font-size:15px;color:var(--dim);font-weight:600;margin:0 2px 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.chip{display:flex;align-items:center;gap:8px;padding:4px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-decoration:none}
+.chip span{font:400 22px/1.7 Hafs,serif}
+.chip small{color:var(--err);font-weight:600;font-size:12.5px}
+.hist{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.hrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-decoration:none}
+.hrow .mid small{direction:rtl}
+.wipe{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--dim);cursor:pointer}
+.wipe.sure{color:var(--err);border-color:var(--err)}
+/* result sheet */
+.res-big{font-size:34px;font-weight:600;text-align:center;margin:6px 0 2px}
+.res-big.good{color:#34c759}.res-big.bad{color:var(--err)}
+.res-sub{text-align:center;color:var(--dim);font-size:14px;margin-bottom:16px}
+.res-words{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:18px}
+.res-words button{font:400 24px/1.7 Hafs,serif;padding:2px 12px;border-radius:12px;border:1px solid rgba(255,69,58,.5);background:rgba(255,69,58,.1);color:var(--ink);cursor:pointer}
+.res-btns{display:flex;flex-direction:column;gap:10px}
+.res-btns .start{margin:0}
+.res-btns .alt{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card2);text-decoration:none;font-size:15.5px;cursor:pointer}
 </style>
 <section id="home">
-  <div class="brand"><h1>القرآن الكريم</h1><span>تسميع</span></div>
+  <div class="brand"><h1>القرآن الكريم</h1><a class="me" href="#stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>سجل التسميع</a></div>
   <input class="search" id="q" type="search" placeholder="ابحث عن سورة أو جزء — Search" autocomplete="off">
   <a class="cont" id="cont" href="#"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><b id="contT"></b><small id="contS"></small></span></a>
   <div class="tabs" role="tablist"><button role="tab" data-t="juz">الأجزاء</button><button role="tab" data-t="sura">السور</button></div>
   <div class="grid" id="grid"></div>
+</section>
+<section id="stats">
+  <div class="st-h"><a class="back" href="#">→</a><h1>سجل التسميع</h1></div>
+  <div id="stBody"></div>
 </section>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="sheet-in">
@@ -186,6 +224,14 @@ body:not(.reading) .dock{display:none}
 .lbl.bad{color:var(--err)}
 .ghost{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px}
 </style>
+<div class="sheet" id="res" role="dialog" aria-modal="true" aria-labelledby="resT">
+  <div class="sheet-in">
+    <div class="sheet-h"><div><h2 id="resT"></h2><small id="resS"></small></div><button class="x" id="resX" aria-label="إغلاق">✕</button></div>
+    <div class="res-big" id="resN"></div><div class="res-sub" id="resD"></div>
+    <div class="res-words" id="resW"></div>
+    <div class="res-btns"><button class="start" id="resAgain" style="border:0;cursor:pointer;font-size:16px">↻ أعد السورة</button><a class="alt" id="resNext" href="#">السورة التالية ←</a><a class="alt" href="#stats">سجل التسميع</a></div>
+  </div>
+</div>
 <div class="sheet" id="mk" role="dialog" aria-modal="true" aria-labelledby="mkT">
   <div class="sheet-in">
     <div class="sheet-h"><div><h2 id="mkT">الكلمة</h2><small id="mkS"></small></div><button class="x" id="mkX" aria-label="إغلاق">✕</button></div>
@@ -391,7 +437,7 @@ function setMark(k,v){
   if(Object.keys(m).length)MARKS[mkI]=m;else delete MARKS[mkI];
   saveMarks();paint(mkI,mkI+1);
 }
-$('mkBad').onclick=()=>{setMark('e',1);mkSync()};
+$('mkBad').onclick=()=>{setMark('e',1);E[mkI].errs=Math.max(1,E[mkI].errs);paint(mkI,mkI+1);mkSync()};
 $('mkOk').onclick=()=>{
   const i=mkI;setMark('e',0);E[i].errs=0;
   if(errorAt===i){cancelFail();accept(i,i+1)}   // the app was wrong: count it as said and carry on
@@ -418,6 +464,7 @@ function accept(from,to){
   const fresh=[];for(let x=from;x<to;x++){if(E[x].state!=='ok')fresh.push(x);E[x].state='ok'}
   if(fresh.length)flash(fresh[0],fresh[fresh.length-1]+1);
   if(to>pos)pos=to;
+  if(sess&&!sess.t0)sess.t0=Date.now();
   if(errorAt!==null&&errorAt<to){errorAt=null;status(listening?'أستمع…':'اضغط للمتابعة')}
   paint(Math.min(from,pos),Math.min(N,to+1));
   if(to>0)reveal(to-1);
@@ -432,13 +479,34 @@ function fail(j){
   paint(j,end);status('خطأ — اقرأ الكلمة الحمراء',true);reveal(j);
 }
 // a surah is finished: show its result and carry straight on into the next one
+// the surah is finished: stop, save the result, show it
+function errWord(n){return n===1?'خطأ واحد':n===2?'خطآن':`${AR_DIGITS(n)} ${n<=10?'أخطاء':'خطأ'}`}
 function surahDone(){
-  let n=0;for(let x=surahStart[cur];x<surahEnd[cur];x++)if(E[x].errs>0||(MARKS[x]&&MARKS[x].e))n++;
-  const msg=`سورة ${NAMES_AR[cur]}: `+(n?`${n} ${n<=10?'أخطاء':'خطأ'}`:'ما شاء الله، بلا أخطاء');
-  const nx=nextSurah(cur);
-  if(nx!=null&&pos===surahStart[nx]){cur=nx;try{localStorage.setItem('sura',cur)}catch(e){}status(msg+' — تابع');segStart=pos;anchor={sample:0,start:pos,ctx:null}}
-  else finish(msg);
+  const c=cur,from=sess&&sess.c===c?sess.from:surahStart[c],to=surahEnd[c];
+  const wrong=[];for(let x=from;x<to;x++)if(E[x].errs>0)wrong.push(x);
+  const dur=sess&&sess.t0?Math.round((Date.now()-sess.t0)/1000):0;
+  const rec={c,a1:E[from].v,a2:E[to-1].v,t:Date.now(),d:dur,n:to-from,w:wrong};
+  HIST.push(rec);if(HIST.length>1000)HIST.splice(0,HIST.length-1000);saveHist();sess=null;
+  finish(`سورة ${NAMES_AR[c]}: `+(wrong.length?errWord(wrong.length):'بلا أخطاء'));
+  showResult(rec);
 }
+function showResult(r){
+  const n=r.w.length,whole=r.a1===1&&r.a2===CH[r.c][3];
+  $('resT').textContent=`سورة ${NAMES_AR[r.c]}`;
+  $('resS').textContent=whole?'السورة كاملة':`الآيات ${AR_DIGITS(r.a1)}–${AR_DIGITS(r.a2)}`;
+  const big=$('resN');big.textContent=n?errWord(n):'ما شاء الله، بلا أخطاء';big.className='res-big '+(n?'bad':'good');
+  const acc=Math.round(100*(r.n-n)/r.n);
+  $('resD').textContent=`${AR_DIGITS(r.n)} كلمة · دقة ${AR_DIGITS(acc)}٪`+(r.d?` · ${fmtDur(r.d)}`:'');
+  $('resW').innerHTML=r.w.slice(0,40).map(i=>`<button data-i="${i}">${esc(E[i].u)}</button>`).join('');
+  const nx=r.c<114?r.c+1:null;$('resNext').style.display=nx?'':'none';if(nx)$('resNext').href='#surah-'+nx;
+  $('res').classList.add('show');
+}
+function fmtDur(d){const m=Math.floor(d/60),s=d%60;return m?`${AR_DIGITS(m)} د ${AR_DIGITS(s)} ث`:`${AR_DIGITS(s)} ث`}
+function closeRes(){$('res').classList.remove('show')}
+$('resX').onclick=closeRes;$('res').onclick=e=>{if(e.target.id==='res')closeRes()};
+$('resNext').onclick=closeRes;$('res').querySelector('a[href="#stats"]').onclick=closeRes;
+$('resAgain').onclick=()=>{closeRes();if(cur!=null)openAt(surahStart[cur])};
+$('resW').onclick=e=>{const b=e.target.closest('button');if(!b)return;closeRes();showWord(+b.dataset.i,true)};
 function finish(msg){
   done=true;stopListening();
   status(msg||'انتهى');
@@ -449,7 +517,7 @@ function openAt(i){
   if(listening)stopListening();
   cur=E[i].c;
   for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early){E[x].state='';E[x].errs=0;E[x].early=false}}
-  cancelFail();pos=i;errorAt=null;done=false;segStart=i;speechDone=0;
+  cancelFail();pos=i;errorAt=null;done=false;segStart=i;speechDone=0;sess={c:cur,from:i,t0:null};closeRes();
   for(const p of [...drawn]){drawn.delete(p);$('p'+p).innerHTML=''}
   const p=pageOf(i);drawPage(p);if(p>1)drawPage(p-1);
   const ban=i===surahStart[cur]?$('b'+cur):null;
@@ -458,6 +526,8 @@ function openAt(i){
   setTitleFromPage(p);savePos();
   status(ready?(listening?'أستمع…':'اضغط وابدأ القراءة'):lbl.textContent);
 }
+let sess=null,HIST=[];try{HIST=JSON.parse(localStorage.getItem('hist')||'[]')}catch(e){}
+function saveHist(){try{localStorage.setItem('hist',JSON.stringify(HIST))}catch(e){}}
 function savePos(){try{localStorage.setItem('lastPos',String(pos))}catch(e){}}
 $('restart').onclick=()=>{if(cur!=null)openAt(surahStart[cur])};
 
@@ -482,7 +552,40 @@ function setTab(t){tab=t;document.querySelectorAll('.tabs button').forEach(b=>b.
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 function surahCard(id,href,sub){
   const [,en,tr,n]=CH[id];
-  return `<a class="card" href="${href}"><span class="no"><i>${id}</i></span><span class="mid"><b>${esc(en)}</b><small>${esc(sub||tr)}</small></span><span class="end"><span class="sn">${String(id).padStart(3,'0')}</span><small>${n} آية</small></span></a>`;
+  const last=lastOf(id),bd=last?`<span class="badge ${last.w.length?'bad':'good'}">${last.w.length?'✕ '+AR_DIGITS(last.w.length):'✓'}</span>`:`<small>${n} آية</small>`;
+  return `<a class="card" href="${href}"><span class="no"><i>${id}</i></span><span class="mid"><b>${esc(en)}</b><small>${esc(sub||tr)}</small></span><span class="end"><span class="sn">${String(id).padStart(3,'0')}</span>${bd}</span></a>`;
+}
+function lastOf(c){for(let k=HIST.length-1;k>=0;k--)if(HIST[k].c===c)return HIST[k];return null}
+/* ---------- My record ---------- */
+function dayKey(t){const d=new Date(t);return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()}
+function whenTxt(t){
+  const d=new Date(t),now=new Date(),k=dayKey(t),tm=d.toLocaleTimeString('ar',{hour:'numeric',minute:'2-digit'});
+  if(k===dayKey(now))return 'اليوم '+tm;
+  if(k===dayKey(now-864e5))return 'أمس '+tm;
+  return d.toLocaleDateString('ar',{day:'numeric',month:'long'})+' · '+tm;
+}
+function renderStats(){
+  const H=HIST,el=$('stBody');
+  if(!H.length){el.innerHTML='<p class="empty">ما في تسميع مسجّل بعد. سمّع سورة لآخرها وبتطلع نتيجتها هون.</p><a class="start" href="#">اختر سورة</a>';return}
+  const sur=new Set(H.map(r=>r.c)).size,words=H.reduce((a,r)=>a+r.n,0),wrong=H.reduce((a,r)=>a+r.w.length,0);
+  const days=new Set(H.map(r=>dayKey(r.t)));let streak=0;for(let t=Date.now();days.has(dayKey(t));t-=864e5)streak++;
+  if(!streak&&days.has(dayKey(Date.now()-864e5)))for(let t=Date.now()-864e5;days.has(dayKey(t));t-=864e5)streak++;
+  const cnt={};H.forEach(r=>r.w.forEach(i=>cnt[i]=(cnt[i]||0)+1));
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  let h=`<div class="tiles">
+    <div class="tile"><b>${AR_DIGITS(sur)}</b><small>سورة مسمّعة</small></div>
+    <div class="tile"><b>${AR_DIGITS(H.length)}</b><small>مرة تسميع</small></div>
+    <div class="tile"><b>${AR_DIGITS(Math.round(100*(words-wrong)/Math.max(1,words)))}٪</b><small>الدقة</small></div>
+    <div class="tile"><b>${AR_DIGITS(streak)}</b><small>${streak===1?'يوم':'أيام'} متتالية</small></div></div>`;
+  if(top.length)h+=`<div class="st-sec">كلمات تحتاج مراجعة</div><div class="chips">${top.map(([i,k])=>`<a class="chip" href="#at-${i}"><span>${esc(E[i].u)}</span><small>${AR_DIGITS(k)}×</small></a>`).join('')}</div>`;
+  h+=`<div class="st-sec">آخر التسميعات</div><div class="hist">`;
+  for(let k=H.length-1;k>=Math.max(0,H.length-60);k--){
+    const r=H[k],n=r.w.length,whole=r.a1===1&&r.a2===CH[r.c][3];
+    h+=`<a class="hrow" href="#surah-${r.c}"><span class="no"><i>${r.c}</i></span><span class="mid"><b>سورة ${esc(NAMES_AR[r.c])}${whole?'':` <small>(${AR_DIGITS(r.a1)}–${AR_DIGITS(r.a2)})</small>`}</b><small>${whenTxt(r.t)}${r.d?' · '+fmtDur(r.d):''}</small></span><span class="badge ${n?'bad':'good'}">${n?errWord(n):'✓ بلا أخطاء'}</span></a>`;
+  }
+  h+=`</div><button class="wipe" id="wipe">مسح السجل</button>`;
+  el.innerHTML=h;
+  const w=$('wipe');w.onclick=()=>{if(!w.classList.contains('sure')){w.classList.add('sure');w.textContent='اضغط مرة ثانية للتأكيد';setTimeout(()=>{w.classList.remove('sure');w.textContent='مسح السجل'},4000);return}HIST.length=0;saveHist();renderStats()};
 }
 function renderHome(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
@@ -523,8 +626,11 @@ function route(){
   if((m=h.match(/^#surah-(\d+)$/))&&surahStart[+m[1]]!=null)i=surahStart[+m[1]];
   else if((m=h.match(/^#juz-(\d+)$/))&&JUZ[+m[1]])i=JUZ[+m[1]].first;
   else if((m=h.match(/^#at-(\d+)$/))&&E[+m[1]])i=+m[1];
+  document.body.classList.remove('stats');
   if(i!=null&&dataReady){document.body.classList.add('reading');openAt(i);micBtn.disabled=!ready}
-  else{if(listening)stopListening();closeSheet();document.body.classList.remove('reading');renderHome();document.title='القرآن الكريم — تسميع'}
+  else{if(listening)stopListening();closeSheet();closeRes();document.body.classList.remove('reading');
+    if(h==='#stats'&&dataReady){document.body.classList.add('stats');renderStats();scrollTo(0,0);document.title='سجل التسميع'}
+    else{renderHome();document.title='القرآن الكريم — تسميع'}}
 }
 addEventListener('hashchange',route);
 
