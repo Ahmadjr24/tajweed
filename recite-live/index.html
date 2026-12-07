@@ -84,9 +84,13 @@ body.reading #reader{display:block}
 .x{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);cursor:pointer}
 .start{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:14px;background:var(--acc);color:#0b2224;font-weight:600;text-decoration:none;margin-bottom:12px}
 .slist{display:flex;flex-direction:column;gap:8px}
-#curtain{position:fixed;inset:0;z-index:15;background:var(--bg);transform:translateX(100%);visibility:hidden;transition:transform .45s cubic-bezier(.22,.9,.24,1),visibility 0s linear .45s;box-shadow:-24px 0 60px rgba(0,0,0,.5)}
-body.curtain #curtain{transform:none;visibility:visible;transition:transform .45s cubic-bezier(.22,.9,.24,1),visibility 0s}
-#cScroll{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#curtain{position:fixed;inset:0;z-index:15;background:var(--bg);transform:translateX(100%);visibility:hidden;box-shadow:0 0 60px rgba(0,0,0,.5)}
+#cScroll{position:absolute;inset:0;overflow:hidden}
+.cpage{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--bg);visibility:hidden}
+.cpage.on{visibility:visible}
+#home,#test,#stats{display:block!important}
+.slide{transition:transform .5s cubic-bezier(.22,.9,.24,1),opacity .5s}
+#book.away{transition:transform .5s cubic-bezier(.22,.9,.24,1),opacity .5s}
 body.curtain #home .grid>*,body.curtain #home .cont{animation:drIn .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes drIn{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
 .brand{display:flex;align-items:center;justify-content:space-between}
@@ -99,10 +103,19 @@ body:not(.opened) .cback{visibility:hidden}
 .tabbar a.on svg{transform:translateY(-1px) scale(1.08);filter:drop-shadow(0 0 6px rgba(255,255,255,.85)) drop-shadow(0 0 14px rgba(255,255,255,.35))}
 .tabbar a:active svg{transform:scale(.88)}
 /* the light behind the chosen tab: it slides from one tab to the next */
-.tabbar .glow{position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:80px;border-radius:26px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 22px rgba(255,255,255,.14);transition:transform .55s cubic-bezier(.3,1.25,.4,1),width .4s ease;pointer-events:none}
-.tabbar .glow::before{content:"";position:absolute;left:50%;top:38%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 68%);filter:blur(4px)}
+.tabbar .glow{position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:80px;border-radius:26px;background:none;transition:transform .55s cubic-bezier(.3,1.25,.4,1),width .4s ease;pointer-events:none}
+.tabbar .glow i{position:absolute;left:50%;top:42%;width:66px;height:36px;margin:-18px 0 0 -33px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.55),rgba(255,255,255,.12) 45%,rgba(255,255,255,0) 72%);filter:blur(8px);mix-blend-mode:screen;transform-origin:50% 50%}
+.tabbar .glow .s1{animation:smoke1 5.5s ease-in-out infinite}
+.tabbar .glow .s2{width:40px;height:40px;margin:-20px 0 0 -20px;opacity:.75;animation:smoke2 7s ease-in-out infinite}
+.tabbar .glow .s3{width:64px;height:22px;margin:-11px 0 0 -32px;opacity:.55;animation:smoke3 9s ease-in-out infinite}
+@keyframes smoke1{0%,100%{transform:translate(-6px,1px) rotate(0) scale(1,.9);border-radius:46% 54% 60% 40%/50% 45% 55% 50%}33%{transform:translate(5px,-3px) rotate(40deg) scale(1.15,1);border-radius:60% 40% 45% 55%/40% 60% 40% 60%}66%{transform:translate(-2px,3px) rotate(-25deg) scale(.95,1.1);border-radius:40% 60% 55% 45%/55% 40% 60% 45%}}
+@keyframes smoke2{0%,100%{transform:translate(8px,-2px) scale(.9);border-radius:50% 50% 40% 60%}50%{transform:translate(-9px,3px) scale(1.2,.85);border-radius:65% 35% 55% 45%}}
+@keyframes smoke3{0%,100%{transform:translate(0,4px) rotate(10deg) scaleX(1)}50%{transform:translate(3px,-5px) rotate(-20deg) scaleX(1.3)}}
+.tabbar .glow.moving i{animation-play-state:paused}
+.tabbar .glow.moving .s1{transform:scale(1.6,.7);transition:transform .3s}
+.tabbar .glow.moving .s3{transform:scale(1.9,.6);transition:transform .3s}
 .tabbar .glow.pop{animation:tpop .55s ease}
-@keyframes tpop{0%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 22px rgba(255,255,255,.14)}30%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 0 34px rgba(255,255,255,.45)}100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 22px rgba(255,255,255,.14)}}
+@keyframes tpop{0%{filter:brightness(1)}30%{filter:brightness(1.7)}100%{filter:brightness(1)}}
 body.testing:not(.curtain) .tabbar{transform:translate(-50%,170%);opacity:0;pointer-events:none}
 .tabbar a svg{width:24px;height:24px}
 
@@ -190,21 +203,21 @@ body.testing .lbl{visibility:hidden}
 .res-btns .alt{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card2);text-decoration:none;font-size:15.5px;cursor:pointer}
 </style>
 <div id="curtain" aria-hidden="true"><div id="cScroll">
-<section id="home">
+<div class="cpage" id="pg-home"><section id="home">
   <div class="brand"><h1>القرآن الكريم</h1><a class="menu gls cback" href="#read" aria-label="رجوع للمصحف"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></a></div>
   <input class="search" id="q" type="search" placeholder="ابحث عن سورة أو جزء — Search" autocomplete="off">
   <a class="cont" id="cont" href="#/"><span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><span><b id="contT"></b><small id="contS"></small></span></a>
   <div class="tabs" role="tablist"><button role="tab" data-t="juz">الأجزاء</button><button role="tab" data-t="sura">السور</button></div>
   <div class="grid" id="grid"></div>
 </section>
-<section id="test">
+</div><div class="cpage" id="pg-test"><section id="test">
   <div class="st-h"><a class="back" href="#/">→</a><h1>اختبار «أكمل»</h1></div>
   <div id="tBody"></div>
 </section>
-<section id="stats">
+</div><div class="cpage" id="pg-stats"><section id="stats">
   <div class="st-h"><a class="back" href="#/">→</a><h1>سجل التسميع</h1></div>
   <div id="stBody"></div>
-</section>
+</section></div>
 </div>
 
 </div>
@@ -423,7 +436,7 @@ body.mic-err .mic{--c:var(--err)}
 </div>
 <div id="qtoast" role="status"><div class="big"></div><small></small></div>
 <nav class="tabbar" id="tabbar" aria-label="التنقل">
-  <span class="glow" id="tglow" aria-hidden="true"></span>
+  <span class="glow" id="tglow" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i></span>
   <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></a>
   <a href="#read" id="tabRead" data-tab="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-9-2v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/></svg><span>المصحف</span></a>
   <a href="#/test" data-tab="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>اختبار</span></a>
@@ -633,8 +646,45 @@ function setRecite(on){
 $('modeBtn').onclick=e=>{e.stopPropagation();setRecite(!reciteOn())};
 /* ---------- The curtain: the home page slides over the mushaf ---------- */
 let readerOpened=false;
-function openCurtain(){document.body.classList.add('curtain');$('curtain').setAttribute('aria-hidden','false')}
-function closeCurtain(){document.body.classList.remove('curtain');$('curtain').setAttribute('aria-hidden','true');$('q').blur()}
+const ORDER={home:0,read:1,test:2,stats:3};let curView=null;
+const nextFrame=f=>requestAnimationFrame(()=>requestAnimationFrame(f));
+function slideTo(el,from,to,after){            // move an element from one x to another, then run `after`
+  el.classList.remove('slide');el.style.transform=`translateX(${from})`;el.style.visibility='visible';
+  nextFrame(()=>{el.classList.add('slide');el.style.transform=`translateX(${to})`;
+    clearTimeout(el._t);el._t=setTimeout(()=>{el.classList.remove('slide');if(after)after()},520)});
+}
+// in a right-to-left app the next page comes in from the left and the old one leaves to the right
+function show(view){
+  const from=curView;curView=view;
+  const C=$('curtain'),pg=v=>$('pg-'+v);
+  const dir=from==null?0:(ORDER[view]>ORDER[from]?1:ORDER[view]<ORDER[from]?-1:0);
+  const inX=dir>0?'-100%':'100%',outX=dir>0?'100%':'-100%';
+  ['home','test','stats'].forEach(v=>{if(v!==view&&v!==from){pg(v).classList.remove('on');pg(v).style.visibility='';pg(v).style.transform=''}});
+  if(view==='read'){
+    document.body.classList.remove('curtain');C.setAttribute('aria-hidden','true');$('q').blur();
+    if(from==null||from==='read'){C.style.visibility='hidden';C.style.transform='translateX(100%)';return}
+    slideTo(C,'0',outX,()=>{if(curView==='read'){C.style.visibility='hidden';const F=pg(from);if(F){F.classList.remove('on');F.style.visibility='';F.style.transform=''}}});
+    return;
+  }
+  document.body.classList.add('curtain');C.setAttribute('aria-hidden','false');
+  const P=pg(view);P.classList.add('on');P.style.transform='';P.style.visibility='';
+  if(from==null){C.style.transform='none';C.style.visibility='visible';return}
+  if(from==='read'){
+    slideTo(C,inX,'0');return;
+  }
+  if(from===view){C.style.transform='none';C.style.visibility='visible';return}
+  C.style.transform='none';C.style.visibility='visible';
+  const O=pg(from);slideTo(P,inX,'0');slideTo(O,'0',outX,()=>{if(curView!==from){O.classList.remove('on');O.style.transform='';O.style.visibility=''}});
+}
+function openCurtain(){}            // kept for callers: show() does the work
+function closeCurtain(){show('read')}
+// swipe between the pages, like the tabs: to the right goes forward, to the left goes back
+{let sx=0,sy=0,st=0,ok=false;
+ addEventListener('touchstart',e=>{const t=e.touches[0];ok=e.touches.length===1&&!e.target.closest('#scrub,.sheet,.dock,input,textarea,.tabs,.seg,.tgrid');sx=t.clientX;sy=t.clientY;st=performance.now()},{passive:true});
+ addEventListener('touchend',e=>{if(!ok||document.body.classList.contains('testing'))return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,dt=performance.now()-st;
+   if(Math.abs(dx)<80||Math.abs(dy)>Math.abs(dx)*0.5||dt>600||document.querySelector('.sheet.show'))return;
+   const views=['home','read','test','stats'],k=views.indexOf(curView||'home')+(dx>0?1:-1);if(k<0||k>3)return;
+   location.hash=views[k]==='home'?'#/':views[k]==='read'?'#read':'#/'+views[k]},{passive:true});}
 $('menuBtn').onclick=e=>{e.stopPropagation();location.hash='#/'};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('curtain')&&readerOpened)location.hash='#read'});
 /* ---------- full screen while reading: one tap shows or hides the bars ---------- */
@@ -1075,7 +1125,7 @@ function renderReport(){
   h+=`<div class="t-btns">${bad.length?`<button class="pri" id="tretry">أعد الأسئلة اللي غلطت فيها (${AR_DIGITS(bad.length)})</button>`:''}<button id="tnew">اختبار جديد</button><a href="#/">الرئيسية</a></div>`;
   el.innerHTML=h;
   if(bad.length)$('tretry').onclick=()=>startTest(bad.map(q=>({ai:q.ai,c:q.c,s:q.s,w:q.w,e:q.e,a1:q.a1,a2:q.a2})),r.juz);
-  $('tnew').onclick=()=>{T=null;renderTest();$('cScroll').scrollTop=0};
+  $('tnew').onclick=()=>{T=null;renderTest();$('pg-test').scrollTop=0};
 }
 function renderHome(){
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===tab)));
@@ -1115,7 +1165,7 @@ function setNavTab(t){
   let on=null;document.querySelectorAll('.tabbar a').forEach(a=>{const k=a.dataset.tab===t;a.classList.toggle('on',k);if(k)on=a});
   const g=$('tglow');if(!on){g.style.opacity='0';return}
   g.style.opacity='1';g.style.width=on.offsetWidth+'px';g.style.transform=`translateX(${on.offsetLeft}px)`;
-  if(g._t!==t){g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop');g._t=t}
+  if(g._t!==t){g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop','moving');clearTimeout(g._m);g._m=setTimeout(()=>g.classList.remove('moving'),380);g._t=t}
 }
 addEventListener('resize',()=>{const a=document.querySelector('.tabbar a.on');if(a)setNavTab(a.dataset.tab)});
 function openLast(){
@@ -1142,14 +1192,13 @@ function route(){
     openAt(i);if(!fitted)fit();micBtn.disabled=!ready;readerOpened=true;
     return;
   }
-  if(h==='#read'){if(!readerOpened)openLast();else setHidden(hidden);closeSheet();closeCurtain();return}
+  if(h==='#read'){if(!readerOpened)openLast();else setHidden(hidden);closeSheet();show('read');return}
   // the curtain: home, test or record, with the mushaf kept behind it
   if(listening)stopListening();closeSheet();closeRes();
   if(!readerOpened)openLast();
-  openCurtain();
-  if(h==='#/test'){document.body.classList.add('testpage');renderTest();$('cScroll').scrollTop=0;document.title='اختبار «أكمل»'}
-  else if(h==='#/stats'){document.body.classList.add('stats');renderStats();$('cScroll').scrollTop=0;document.title='سجل التسميع'}
-  else{renderHome();$('cScroll').scrollTop=0;document.title='القرآن الكريم — تسميع'}
+  if(h==='#/test'){document.body.classList.add('testpage');renderTest();$('pg-test').scrollTop=0;show('test');document.title='اختبار «أكمل»'}
+  else if(h==='#/stats'){document.body.classList.add('stats');renderStats();$('pg-stats').scrollTop=0;show('stats');document.title='سجل التسميع'}
+  else{renderHome();$('pg-home').scrollTop=0;show('home');document.title='القرآن الكريم — تسميع'}
 }
 addEventListener('hashchange',route);
 
@@ -1578,7 +1627,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1796685254';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1796685967';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
