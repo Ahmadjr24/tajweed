@@ -92,11 +92,20 @@ body.curtain #home .grid>*,body.curtain #home .cont{animation:drIn .45s cubic-be
 .brand{display:flex;align-items:center;justify-content:space-between}
 .cback{width:44px;height:44px;text-decoration:none}
 body:not(.opened) .cback{visibility:hidden}
-.tabbar{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,430px);z-index:6;display:flex;justify-content:space-around;padding:6px;border-radius:32px;background:rgba(36,36,40,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 34px rgba(0,0,0,.5)}
-.tabbar a{flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;text-decoration:none;color:var(--dim);font-size:11px;font-weight:600;border-radius:26px;transition:background .2s,color .2s}
-.tabbar a.on{background:rgba(255,255,255,.08)}
+.tabbar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,430px);z-index:16;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;display:flex;justify-content:space-around;padding:6px;border-radius:32px;background:rgba(36,36,40,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 34px rgba(0,0,0,.5)}
+.tabbar a{position:relative;z-index:1;flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;text-decoration:none;color:var(--dim);font-size:11px;font-weight:600;border-radius:26px;transition:color .35s;-webkit-tap-highlight-color:transparent}
+.tabbar a svg{transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .35s}
+.tabbar a.on{color:#fff}
+.tabbar a.on svg{transform:translateY(-1px) scale(1.08);filter:drop-shadow(0 0 6px rgba(255,255,255,.85)) drop-shadow(0 0 14px rgba(255,255,255,.35))}
+.tabbar a:active svg{transform:scale(.88)}
+/* the light behind the chosen tab: it slides from one tab to the next */
+.tabbar .glow{position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:80px;border-radius:26px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 22px rgba(255,255,255,.14);transition:transform .55s cubic-bezier(.3,1.25,.4,1),width .4s ease;pointer-events:none}
+.tabbar .glow::before{content:"";position:absolute;left:50%;top:38%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 68%);filter:blur(4px)}
+.tabbar .glow.pop{animation:tpop .55s ease}
+@keyframes tpop{0%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 22px rgba(255,255,255,.14)}30%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 0 34px rgba(255,255,255,.45)}100%{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 0 22px rgba(255,255,255,.14)}}
+body.testing:not(.curtain) .tabbar{transform:translate(-50%,170%);opacity:0;pointer-events:none}
 .tabbar a svg{width:24px;height:24px}
-.tabbar a.on{color:var(--acc)}
+
 #home,#stats,#test{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 .me{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-decoration:none;font-size:14.5px}
 .me svg{width:18px;height:18px}
@@ -140,6 +149,7 @@ body.testpage #home{display:none}body.testpage #test{display:block}
 /* during a test */
 .tq{display:none}
 body.testing .tq{display:flex}
+body.testing .dock{bottom:calc(12px + env(safe-area-inset-bottom))}
 body.testing #eye,body.testing #restart{display:none}
 body.testing .lbl{visibility:hidden}
 .tq{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;cursor:pointer;align-items:center}
@@ -196,12 +206,7 @@ body.testing .lbl{visibility:hidden}
   <div id="stBody"></div>
 </section>
 </div>
-<nav class="tabbar" aria-label="التنقل">
-  <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></a>
-  <a href="#read" id="tabRead" data-tab="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-9-2v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/></svg><span>المصحف</span></a>
-  <a href="#/test" data-tab="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>اختبار</span></a>
-  <a href="#/stats" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg><span>السجل</span></a>
-</nav>
+
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
   <div class="sheet-in">
@@ -230,7 +235,7 @@ body.reading:not(.recite):not(.testing) .dock{transform:translate(-50%,160%);opa
 .ttl .sn{font-size:28px}
 .ttl small{color:var(--dim);font-size:13px;white-space:nowrap}
 /* continuous mushaf: King Fahd page fonts (QCF v2), one font per page; only pages near the screen are drawn */
-.book{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 76px) 14px calc(120px + env(safe-area-inset-bottom))}
+.book{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 76px) 14px calc(190px + env(safe-area-inset-bottom))}
 body.imm .top{transform:translateY(-110%)}
 body.imm .dock{transform:translate(-50%,160%);opacity:0}
 #scrim{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .35s ease}
@@ -357,7 +362,7 @@ body.reading #scrub.show .knob{opacity:1;transform:none;pointer-events:auto}
 #scrub .bub span{display:flex;flex-direction:column;gap:2px;border-right:1px solid var(--line);padding-right:12px}
 #scrub .bub b{display:block;font-size:16px;font-weight:600}
 #scrub .bub small{color:var(--dim);font-size:13px}
-.dock{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));width:min(calc(100vw - 20px),560px);z-index:5;transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;border-radius:40px;background:rgba(36,36,40,.88);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 34px rgba(0,0,0,.5);padding:8px 10px 8px 12px}
+.dock{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));width:min(calc(100vw - 20px),560px);z-index:5;transform:translateX(-50%);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;border-radius:40px;background:rgba(36,36,40,.88);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 34px rgba(0,0,0,.5);padding:8px 10px 8px 12px}
 .prog{position:absolute;top:-1px;left:34px;right:34px;height:2px;border-radius:1px;overflow:hidden}
 .prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
 .dock-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
@@ -417,6 +422,13 @@ body.mic-err .mic{--c:var(--err)}
   </div>
 </div>
 <div id="qtoast" role="status"><div class="big"></div><small></small></div>
+<nav class="tabbar" id="tabbar" aria-label="التنقل">
+  <span class="glow" id="tglow" aria-hidden="true"></span>
+  <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></a>
+  <a href="#read" id="tabRead" data-tab="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 6c-2-1.5-5-2-9-2v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/></svg><span>المصحف</span></a>
+  <a href="#/test" data-tab="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg><span>اختبار</span></a>
+  <a href="#/stats" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V11M10 20V5M16 20v-6M21 20H3"/></svg><span>السجل</span></a>
+</nav>
 <div id="live" aria-hidden="true"></div>
 <div id="scrub" aria-hidden="true"><div class="glass"></div><div class="trk"></div><div class="rail"><div class="knob"></div><div class="bub"><i></i><span><b></b><small></small></span></div></div></div>
 <div class="dock" id="dock">
@@ -1099,6 +1111,13 @@ function closeSheet(){$('sheet').classList.remove('show')}
 $('shX').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('sheet').addEventListener('click',e=>{if(e.target.closest('a'))closeSheet()});
+function setNavTab(t){
+  let on=null;document.querySelectorAll('.tabbar a').forEach(a=>{const k=a.dataset.tab===t;a.classList.toggle('on',k);if(k)on=a});
+  const g=$('tglow');if(!on){g.style.opacity='0';return}
+  g.style.opacity='1';g.style.width=on.offsetWidth+'px';g.style.transform=`translateX(${on.offsetLeft}px)`;
+  if(g._t!==t){g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop');g._t=t}
+}
+addEventListener('resize',()=>{const a=document.querySelector('.tabbar a.on');if(a)setNavTab(a.dataset.tab)});
 function openLast(){
   let lp=null;try{lp=localStorage.getItem('lastPos')}catch(e){}
   const i=lp!=null&&E[+lp]?+lp:surahStart[1];
@@ -1115,7 +1134,7 @@ function route(){
   if(T&&T.on&&h!=='#quiz')abortTest();
   if(h==='#quiz'){if(T&&T.on&&dataReady){closeCurtain();document.body.classList.add('reading','opened','testing');readerOpened=true;setImm(false);setHidden(true);openQ();if(!fitted)fit();micBtn.disabled=!ready;return}location.replace('#/test');return}
   document.body.classList.remove('testing');
-  document.querySelectorAll('.tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.tab===(h==='#/stats'?'stats':h==='#/test'?'test':'home')));
+  setNavTab(h==='#/stats'?'stats':h==='#/test'?'test':(h===''||h==='#/'||h==='#')?'home':'read');
   if(!dataReady)return;
   if(i!=null){
     closeCurtain();closeSheet();
@@ -1559,7 +1578,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1796684250';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1796685254';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
