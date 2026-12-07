@@ -186,7 +186,11 @@ body.stats #home{display:none}body.stats #stats{display:block}
 .sw button.on{border-color:var(--ink)}
 .mk-note{width:100%;min-height:84px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink);padding:10px 12px;font:16px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;resize:vertical}
 .mk-lbl{color:var(--dim);font-size:13px;margin:0 2px 6px}
-.num{color:#b8b8bd}
+.num{color:#b8b8bd;position:relative;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;border-radius:.3em}
+.num.note::after{content:"";position:absolute;top:.05em;left:.05em;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.num.hl-y{background:rgba(255,214,10,.22)}.num.hl-g{background:rgba(52,199,89,.22)}.num.hl-b{background:rgba(10,132,255,.25)}.num.hl-p{background:rgba(191,90,242,.25)}.num.hl-o{background:rgba(255,159,10,.25)}
+.num.press{background:rgba(255,255,255,.1)}
+.mk-word.ayah{font-size:23px;line-height:1.9;max-height:32vh;overflow:auto}
 .ban{position:relative;height:1.92em}
 .ban svg{position:absolute;inset:.18em 0;width:100%;height:calc(100% - .36em)}
 .ban .nm{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:1.25em;direction:ltr;line-height:1}
@@ -222,17 +226,21 @@ body.stats #home{display:none}body.stats #stats{display:block}
 <style>
 body:not(.reading) .dock{display:none}
 /* page scrubber: the whole mushaf on one track, shown while scrolling */
-#scrub{position:fixed;left:0;top:calc(env(safe-area-inset-top) + 76px);bottom:calc(100px + env(safe-area-inset-bottom));width:44px;z-index:7;touch-action:none;opacity:0;pointer-events:none;transition:opacity .35s}
-body.reading #scrub.show{opacity:1;pointer-events:auto}
-#scrub .trk{position:absolute;left:12px;top:0;bottom:0;width:4px;border-radius:2px;background:rgba(255,255,255,.12)}
-#scrub .tk{position:absolute;left:-2px;width:8px;height:1px;background:rgba(255,255,255,.28)}
-#scrub .tk.big{left:-4px;width:12px;height:2px;background:rgba(255,255,255,.5)}
-#scrub .knob{position:absolute;left:3px;width:22px;height:40px;margin-top:-20px;border-radius:11px;background:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.5);display:grid;place-items:center}
+#scrub{position:fixed;right:0;top:calc(env(safe-area-inset-top) + 76px);bottom:calc(100px + env(safe-area-inset-bottom));width:44px;z-index:7;pointer-events:none;opacity:0;transition:opacity .35s}
+body.reading #scrub.show{opacity:1}
+body.reading #scrub.show .knob{pointer-events:auto}
+#scrub .trk{position:absolute;right:12px;top:0;bottom:0;width:4px;border-radius:2px;background:rgba(255,255,255,.14);opacity:0;transition:opacity .2s}
+#scrub.drag .trk{opacity:1}
+#scrub .tk{position:absolute;right:-2px;width:8px;height:1px;background:rgba(255,255,255,.3)}
+#scrub .tk.big{right:-4px;width:12px;height:2px;background:rgba(255,255,255,.55)}
+#scrub .knob{position:absolute;right:3px;width:22px;height:40px;margin-top:-20px;border-radius:11px;background:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.5);display:grid;place-items:center;touch-action:none;cursor:grab}
+#scrub .knob::after{content:"";position:absolute;inset:-12px -10px}
 #scrub .knob::before{content:"";width:8px;height:14px;border-left:2px solid #8e8e93;border-right:2px solid #8e8e93}
 #scrub.drag .knob{background:var(--acc)}
-#scrub .bub{position:absolute;left:38px;min-width:150px;margin-top:-34px;padding:9px 14px;border-radius:14px;background:rgba(44,44,48,.96);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.5);display:none;white-space:nowrap;direction:rtl}
+#scrub .bub{position:absolute;right:38px;min-width:150px;margin-top:-34px;padding:9px 14px;border-radius:14px;background:rgba(44,44,48,.96);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.5);display:none;white-space:nowrap;direction:rtl}
 #scrub.drag .bub{display:block}
 #scrub .bub b{display:block;font-size:17px;font-weight:600}
+html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 #scrub .bub small{color:var(--dim);font-size:13px}
 .dock{position:fixed;inset:auto 0 0 0;z-index:5;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .prog{position:absolute;inset:-1px 0 auto 0;height:2px}
@@ -350,7 +358,7 @@ function buildModel(D){
       if(c===9)put(...slot(g-1),{t:'ban',c});
     }
     ws.forEach(w=>{const i=E.length;E.push({u:w[0],g:w[1],c,v,ai,jz,state:'',errs:0,page:w[2],L:letters(w[0]),R:rasm(w[0])});put(w[2],w[3],{t:'w',i})});
-    put(ep,el,{t:'end',g:eg});
+    put(ep,el,{t:'end',g:eg,ai});
     surahEnd[c]=E.length;
   });
   N=E.length;
@@ -377,7 +385,7 @@ function pageHTML(p){
     const it=P.lines.get(l);if(!it)continue;
     if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');h+=`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">surah${n}</div></div>`;continue}
     if(it[0].t==='bas'){h+=`<div class="ln bas" style="font-family:qcf1">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
-    h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${wcls(x.i)}" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="num">${esc(x.g)}</span>`).join('')+'</div>';
+    h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${wcls(x.i)}" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="${acls(x.ai)}" id="a${x.ai}">${esc(x.g)}</span>`).join('')+'</div>';
   }
   return h+`<div class="pmark">${AR_DIGITS(p)}</div>`;
 }
@@ -433,8 +441,11 @@ function wcls(i){
   if(flashing.has(i))c+=' flash';
   if(peeking.has(i))c+=' peek';else if(e.hinted&&e.state==='ok')c+=' hinted';
   if(m){if(m.e)c+=' mk-err';if(m.c)c+=' hl-'+m.c;if(m.n)c+=' note'}
+  const am=MARKS['a'+e.ai];if(am&&am.c&&!(m&&m.c))c+=' hl-'+am.c;
   return c;
 }
+function acls(ai){const am=MARKS['a'+ai];let c='num';if(am){if(am.c)c+=' hl-'+am.c;if(am.n)c+=' note'}return c}
+function paintAyah(ai){const a=AYAH[ai],to=ai+1<AYAH.length?AYAH[ai+1].first:N;paint(a.first,to);const el=$('a'+ai);if(el)el.className=acls(ai)}
 function paint(from=0,to=N){for(let i=from;i<to;i++){const el=$('w'+i);if(!el)continue;const c=wcls(i);if(el.className!==c)el.className=c}}
 function flash(from,to){
   for(let x=from;x<to;x++)flashing.add(x);
@@ -463,18 +474,18 @@ function scrubMove(y){
   SB.querySelector('b').textContent=w!=null?'سورة '+NAMES_AR[E[w].c]:'';
   SB.querySelector('small').textContent=`صفحة ${AR_DIGITS(scP)} · الجزء ${AR_DIGITS(w!=null?E[w].jz:1)}`;
 }
-SC.addEventListener('pointerdown',e=>{
+SK.addEventListener('pointerdown',e=>{
   if(!pageFirst)scrubTicks();
   if(listening)stopListening();
-  scDrag=true;SC.classList.add('drag','show');clearTimeout(scT);SC.setPointerCapture(e.pointerId);scrubMove(e.clientY);e.preventDefault();
+  scDrag=true;SC.classList.add('drag','show');clearTimeout(scT);SK.setPointerCapture(e.pointerId);scrubMove(e.clientY);e.preventDefault();
 });
-SC.addEventListener('pointermove',e=>{if(scDrag)scrubMove(e.clientY)});
+SK.addEventListener('pointermove',e=>{if(scDrag)scrubMove(e.clientY)});
 function scrubDrop(){
   if(!scDrag)return;scDrag=false;SC.classList.remove('drag');
   const p=scP;drawPage(p);if(p>1)drawPage(p-1);if(p<604)drawPage(p+1);
   $('p'+p).scrollIntoView({block:'start'});scrollBy(0,-64);setTitleFromPage(p);scrubShow();
 }
-SC.addEventListener('pointerup',scrubDrop);SC.addEventListener('pointercancel',scrubDrop);
+SK.addEventListener('pointerup',scrubDrop);SK.addEventListener('pointercancel',scrubDrop);
 /* ---------- Glimpse: show the next word for a moment (counted as a hint, not a mistake) ---------- */
 $('hint').onclick=()=>{
   if(cur==null||done)return;
@@ -487,18 +498,28 @@ $('hint').onclick=()=>{
 let mkI=-1,pressT=null,pressEl=null,pressXY=null,pressFired=false;
 function pressEnd(){clearTimeout(pressT);pressT=null;if(pressEl){pressEl.classList.remove('press');pressEl=null}}
 book.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('.w');if(!el)return;
+  const el=e.target.closest('.w,.num');if(!el||!el.id)return;
   pressEnd();pressFired=false;pressEl=el;pressXY=[e.clientX,e.clientY];
-  pressT=setTimeout(()=>{if(!pressEl)return;pressFired=true;const i=+pressEl.id.slice(1);pressEnd();if(navigator.vibrate)navigator.vibrate(15);openMark(i)},450);
+  pressT=setTimeout(()=>{if(!pressEl)return;pressFired=true;const id=pressEl.id;pressEnd();if(navigator.vibrate)navigator.vibrate(15);openById(id)},450);
   setTimeout(()=>{if(pressEl===el)el.classList.add('press')},150);
 });
 book.addEventListener('pointermove',e=>{if(pressEl&&Math.hypot(e.clientX-pressXY[0],e.clientY-pressXY[1])>10)pressEnd()});
 ['pointerup','pointercancel','scroll'].forEach(t=>book.addEventListener(t,pressEnd,{passive:true}));
 addEventListener('scroll',pressEnd,{passive:true});
-book.addEventListener('contextmenu',e=>{const el=e.target.closest('.w');if(!el)return;e.preventDefault();if(!pressFired){pressEnd();openMark(+el.id.slice(1))}});
+book.addEventListener('contextmenu',e=>{const el=e.target.closest('.w,.num');if(!el||!el.id)return;e.preventDefault();if(!pressFired){pressEnd();openById(el.id)}});
 book.addEventListener('click',e=>{if(pressFired){e.preventDefault();e.stopPropagation();pressFired=false}},true);
+let mkK=null;
+function openById(id){if(id[0]==='a')openAyahMark(+id.slice(1));else openMark(+id.slice(1))}
+function openAyahMark(ai){
+  const a=AYAH[ai],to=ai+1<AYAH.length?AYAH[ai+1].first:N;mkI=-1;mkK='a'+ai;const m=MARKS[mkK]||{};
+  $('mkT').textContent='الآية';$('mkS').textContent=`سورة ${NAMES_AR[a.c]} · الآية ${AR_DIGITS(a.v)}`;
+  $('mkW').textContent=E.slice(a.first,to).map(x=>x.u).join(' ');$('mkW').classList.add('ayah');
+  document.querySelector('.mk-row').style.display='none';$('mkN').placeholder='اكتب تفسير الآية أو ملاحظة…';
+  $('mkN').value=m.n||'';mkSync();$('mk').classList.add('show');
+}
 function openMark(i){
-  mkI=i;const e=E[i],m=MARKS[i]||{};
+  mkI=i;mkK=i;const e=E[i],m=MARKS[i]||{};
+  $('mkT').textContent='الكلمة';$('mkW').classList.remove('ayah');document.querySelector('.mk-row').style.display='';$('mkN').placeholder='اكتب معنى الكلمة أو ملاحظة…';
   $('mkW').textContent=e.u;
   $('mkS').textContent=`سورة ${NAMES_AR[e.c]} · الآية ${AR_DIGITS(e.v)}`;
   $('mkN').value=m.n||'';mkSync();
@@ -506,14 +527,14 @@ function openMark(i){
 }
 function isWrong(i){return !!((MARKS[i]&&MARKS[i].e)||E[i].state==='err'||E[i].errs>0)}
 function mkSync(){
-  const m=MARKS[mkI]||{},bad=isWrong(mkI);
-  $('mkBad').classList.toggle('on',bad);$('mkOk').classList.toggle('on',!bad&&E[mkI].state==='ok');
+  const m=MARKS[mkK]||{};
+  if(mkI>=0){const bad=isWrong(mkI);$('mkBad').classList.toggle('on',bad);$('mkOk').classList.toggle('on',!bad&&E[mkI].state==='ok')}
   $('mkSw').querySelectorAll('button').forEach(b=>b.classList.toggle('on',(m.c||'')===b.dataset.c));
 }
 function setMark(k,v){
-  const m=MARKS[mkI]||{};if(v)m[k]=v;else delete m[k];
-  if(Object.keys(m).length)MARKS[mkI]=m;else delete MARKS[mkI];
-  saveMarks();paint(mkI,mkI+1);
+  const m=MARKS[mkK]||{};if(v)m[k]=v;else delete m[k];
+  if(Object.keys(m).length)MARKS[mkK]=m;else delete MARKS[mkK];
+  saveMarks();if(typeof mkK==='string')paintAyah(+mkK.slice(1));else paint(mkI,mkI+1);
 }
 $('mkBad').onclick=()=>{setMark('e',1);E[mkI].errs=Math.max(1,E[mkI].errs);paint(mkI,mkI+1);mkSync()};
 $('mkOk').onclick=()=>{
@@ -524,7 +545,7 @@ $('mkOk').onclick=()=>{
 };
 $('mkSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;setMark('c',b.dataset.c);mkSync()};
 $('mkN').oninput=()=>setMark('n',$('mkN').value.trim());
-function closeMark(){$('mk').classList.remove('show');$('mkN').blur();mkI=-1}
+function closeMark(){$('mk').classList.remove('show');$('mkN').blur();mkI=-1;mkK=null}
 $('mkX').onclick=closeMark;$('mk').onclick=e=>{if(e.target.id==='mk')closeMark()};
 
 let failTimer=null,failAt=-1;const QUICK_FIX=2000;
