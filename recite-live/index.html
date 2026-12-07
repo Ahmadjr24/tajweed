@@ -221,6 +221,19 @@ body.stats #home{display:none}body.stats #stats{display:block}
 </svg>
 <style>
 body:not(.reading) .dock{display:none}
+/* page scrubber: the whole mushaf on one track, shown while scrolling */
+#scrub{position:fixed;left:0;top:calc(env(safe-area-inset-top) + 76px);bottom:calc(100px + env(safe-area-inset-bottom));width:44px;z-index:7;touch-action:none;opacity:0;pointer-events:none;transition:opacity .35s}
+body.reading #scrub.show{opacity:1;pointer-events:auto}
+#scrub .trk{position:absolute;left:12px;top:0;bottom:0;width:4px;border-radius:2px;background:rgba(255,255,255,.12)}
+#scrub .tk{position:absolute;left:-2px;width:8px;height:1px;background:rgba(255,255,255,.28)}
+#scrub .tk.big{left:-4px;width:12px;height:2px;background:rgba(255,255,255,.5)}
+#scrub .knob{position:absolute;left:3px;width:22px;height:40px;margin-top:-20px;border-radius:11px;background:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.5);display:grid;place-items:center}
+#scrub .knob::before{content:"";width:8px;height:14px;border-left:2px solid #8e8e93;border-right:2px solid #8e8e93}
+#scrub.drag .knob{background:var(--acc)}
+#scrub .bub{position:absolute;left:38px;min-width:150px;margin-top:-34px;padding:9px 14px;border-radius:14px;background:rgba(44,44,48,.96);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.5);display:none;white-space:nowrap;direction:rtl}
+#scrub.drag .bub{display:block}
+#scrub .bub b{display:block;font-size:17px;font-weight:600}
+#scrub .bub small{color:var(--dim);font-size:13px}
 .dock{position:fixed;inset:auto 0 0 0;z-index:5;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .prog{position:absolute;inset:-1px 0 auto 0;height:2px}
 .prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
@@ -274,6 +287,7 @@ body.mic-err .mic{--c:var(--err)}
     <textarea class="mk-note" id="mkN" placeholder="اكتب معنى الكلمة أو ملاحظة…"></textarea>
   </div>
 </div>
+<div id="scrub" aria-hidden="true"><div class="trk"></div><div class="knob"></div><div class="bub"><b></b><small></small></div></div>
 <div class="dock" id="dock">
   <div class="prog"><i id="bar"></i></div>
   <div class="dock-in">
@@ -365,7 +379,7 @@ function pageHTML(p){
     if(it[0].t==='bas'){h+=`<div class="ln bas" style="font-family:qcf1">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
     h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${wcls(x.i)}" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="num">${esc(x.g)}</span>`).join('')+'</div>';
   }
-  return h+`<div class="pmark">${p}</div>`;
+  return h+`<div class="pmark">${AR_DIGITS(p)}</div>`;
 }
 function drawPage(p){
   if(drawn.has(p))return;drawn.add(p);
@@ -404,7 +418,7 @@ function showWord(i,smooth){
   const s=$('p'+pageOf(i));if(s){s.scrollIntoView({block:'start'});scrollBy(0,-60);requestAnimationFrame(()=>{drawPage(pageOf(i));const e2=$('w'+i);if(e2)e2.scrollIntoView({block:'center'})})}
 }
 function setTitleFromPage(p){
-  const P=PAGE[p];if(!P)return;
+  const P=PAGE[p];if(!P)return;scrubAt(p);
   let c=null,jz=null;for(const [,it] of P.lines)for(const x of it)if(x.t==='w'){c=E[x.i].c;jz=E[x.i].jz;break}
   if(c==null)return;
   $('ttlName').textContent=String(c).padStart(3,'0');$('ttlSub').textContent=`سورة ${NAMES_AR[c]} · الجزء ${AR_DIGITS(jz)} · ص ${AR_DIGITS(p)}`;document.title=`${NAMES_AR[c]} — تسميع`;
@@ -431,6 +445,36 @@ function reveal(i){showWord(i,true)}
 let hidden=true;try{hidden=localStorage.getItem('hidden')!=='0'}catch(e){}
 function setHidden(h){hidden=h;book.classList.toggle('hide',h);$('eye').textContent=h?'إظهار':'إخفاء';try{localStorage.setItem('hidden',h?'1':'0')}catch(e){}}
 $('eye').onclick=()=>setHidden(!hidden);setHidden(hidden);
+/* ---------- Page scrubber ---------- */
+const SC=$('scrub'),SK=SC.querySelector('.knob'),SB=SC.querySelector('.bub');let scDrag=false,scT=null,scP=1,pageFirst=null;
+const frac=p=>(p-1)/603;
+function scrubAt(p){scP=p;if(!scDrag)SK.style.top=(frac(p)*100)+'%'}
+function scrubTicks(){
+  pageFirst=new Array(605).fill(null);for(let i=N-1;i>=0;i--)pageFirst[E[i].page]=i;
+  const t=SC.querySelector('.trk');t.innerHTML='';
+  for(let j=1;j<=30;j++){const d=document.createElement('i');d.className='tk'+(j%10===1&&j>1||j===1?' big':'');d.style.top=(frac(JUZ[j].page)*100)+'%';t.appendChild(d)}
+}
+function scrubShow(){if(!document.body.classList.contains('reading'))return;SC.classList.add('show');clearTimeout(scT);if(!scDrag)scT=setTimeout(()=>SC.classList.remove('show'),1500)}
+addEventListener('scroll',scrubShow,{passive:true});
+function scrubPage(y){const r=SC.getBoundingClientRect();return Math.max(1,Math.min(604,1+Math.round((y-r.top)/r.height*603)))}
+function scrubMove(y){
+  const p=scrubPage(y);scP=p;SK.style.top=(frac(p)*100)+'%';SB.style.top=(frac(p)*100)+'%';
+  let w=pageFirst&&pageFirst[p];while(w==null&&p>1)w=pageFirst[--p];
+  SB.querySelector('b').textContent=w!=null?'سورة '+NAMES_AR[E[w].c]:'';
+  SB.querySelector('small').textContent=`صفحة ${AR_DIGITS(scP)} · الجزء ${AR_DIGITS(w!=null?E[w].jz:1)}`;
+}
+SC.addEventListener('pointerdown',e=>{
+  if(!pageFirst)scrubTicks();
+  if(listening)stopListening();
+  scDrag=true;SC.classList.add('drag','show');clearTimeout(scT);SC.setPointerCapture(e.pointerId);scrubMove(e.clientY);e.preventDefault();
+});
+SC.addEventListener('pointermove',e=>{if(scDrag)scrubMove(e.clientY)});
+function scrubDrop(){
+  if(!scDrag)return;scDrag=false;SC.classList.remove('drag');
+  const p=scP;drawPage(p);if(p>1)drawPage(p-1);if(p<604)drawPage(p+1);
+  $('p'+p).scrollIntoView({block:'start'});scrollBy(0,-64);setTitleFromPage(p);scrubShow();
+}
+SC.addEventListener('pointerup',scrubDrop);SC.addEventListener('pointercancel',scrubDrop);
 /* ---------- Glimpse: show the next word for a moment (counted as a hint, not a mistake) ---------- */
 $('hint').onclick=()=>{
   if(cur==null||done)return;
