@@ -152,14 +152,20 @@ body.stats #home{display:none}body.stats #stats{display:block}
 
 <div id="reader">
 <style>
-.top{position:sticky;top:0;z-index:5;background:rgba(20,20,22,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;border-bottom:1px solid var(--line)}
+.top{position:fixed;left:0;right:0;top:0;z-index:5;transition:transform .3s ease;background:rgba(20,20,22,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;border-bottom:1px solid var(--line)}
 .top-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
 .back{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);text-decoration:none;display:grid;place-items:center;font-size:15px}
 .ttl{flex:1;display:flex;align-items:center;justify-content:center;gap:10px}
 .ttl .sn{font-size:28px}
 .ttl small{color:var(--dim);font-size:13px;white-space:nowrap}
 /* continuous mushaf: King Fahd page fonts (QCF v2), one font per page; only pages near the screen are drawn */
-.book{max-width:640px;margin:0 auto;padding:10px 14px calc(120px + env(safe-area-inset-bottom))}
+.book{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 74px) 14px calc(120px + env(safe-area-inset-bottom))}
+body.imm .top{transform:translateY(-110%)}
+body.imm .dock{transform:translateY(110%)}
+#live{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--acc);z-index:6;opacity:0;pointer-events:none;transition:opacity .3s;box-shadow:0 0 0 0 rgba(44,164,171,.6);animation:livep 1.6s ease-out infinite}
+body.mic-err #live{background:var(--err)}
+body.imm.listening #live{opacity:1}
+@keyframes livep{0%{box-shadow:0 0 0 0 rgba(44,164,171,.55)}100%{box-shadow:0 0 0 14px rgba(44,164,171,0)}}
 .page{font-size:var(--fs);position:relative}
 .ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:1.92em;line-height:1}
 .ln.c{justify-content:center;gap:.16em}
@@ -242,7 +248,7 @@ body.reading #scrub.show .knob{pointer-events:auto}
 #scrub .bub b{display:block;font-size:17px;font-weight:600}
 html{scrollbar-width:none}html::-webkit-scrollbar,body::-webkit-scrollbar{display:none;width:0;height:0}
 #scrub .bub small{color:var(--dim);font-size:13px}
-.dock{position:fixed;inset:auto 0 0 0;z-index:5;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.dock{position:fixed;inset:auto 0 0 0;z-index:5;transition:transform .3s ease;background:rgba(28,28,30,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .prog{position:absolute;inset:-1px 0 auto 0;height:2px}
 .prog i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
 .dock-in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:10px}
@@ -295,6 +301,7 @@ body.mic-err .mic{--c:var(--err)}
     <textarea class="mk-note" id="mkN" placeholder="اكتب معنى الكلمة أو ملاحظة…"></textarea>
   </div>
 </div>
+<div id="live" aria-hidden="true"></div>
 <div id="scrub" aria-hidden="true"><div class="trk"></div><div class="knob"></div><div class="bub"><b></b><small></small></div></div>
 <div class="dock" id="dock">
   <div class="prog"><i id="bar"></i></div>
@@ -456,6 +463,14 @@ function reveal(i){showWord(i,true)}
 let hidden=true;try{hidden=localStorage.getItem('hidden')!=='0'}catch(e){}
 function setHidden(h){hidden=h;book.classList.toggle('hide',h);$('eye').textContent=h?'إظهار':'إخفاء';try{localStorage.setItem('hidden',h?'1':'0')}catch(e){}}
 $('eye').onclick=()=>setHidden(!hidden);setHidden(hidden);
+/* ---------- full screen while reading: one tap shows or hides the bars ---------- */
+function setImm(v){document.body.classList.toggle('imm',!!v)}
+document.addEventListener('click',e=>{
+  if(!document.body.classList.contains('reading'))return;
+  if(e.target.closest('.top,.dock,#scrub,.sheet,a,button,textarea'))return;
+  if(performance.now()-(window.__pressAt||0)<800||document.querySelector('.sheet.show'))return;   // a long press is not a tap
+  setImm(!document.body.classList.contains('imm'));
+});
 /* ---------- Page scrubber ---------- */
 const SC=$('scrub'),SK=SC.querySelector('.knob'),SB=SC.querySelector('.bub');let scDrag=false,scT=null,scP=1,pageFirst=null;
 const frac=p=>(p-1)/603;
@@ -495,18 +510,24 @@ $('hint').onclick=()=>{
   clearTimeout(E[j].peekT);E[j].peekT=setTimeout(()=>{peeking.delete(j);paint(j,j+1)},1600);
 };
 /* ---------- Hold a word: mark it wrong/right, colour it, write a note ---------- */
+function hitMark(e){
+  let el=e.target.closest&&e.target.closest('.num[id],.w[id]');if(el)return el;
+  for(const [dx,dy] of [[0,-12],[0,12],[-12,0],[12,0],[-16,-10],[16,-10],[-16,10],[16,10]]){
+    const t=document.elementFromPoint(e.clientX+dx,e.clientY+dy);const k=t&&t.closest&&t.closest('.num[id]');if(k)return k}
+  return null;
+}
 let mkI=-1,pressT=null,pressEl=null,pressXY=null,pressFired=false;
 function pressEnd(){clearTimeout(pressT);pressT=null;if(pressEl){pressEl.classList.remove('press');pressEl=null}}
 book.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('.w,.num');if(!el||!el.id)return;
+  const el=hitMark(e);if(!el)return;
   pressEnd();pressFired=false;pressEl=el;pressXY=[e.clientX,e.clientY];
-  pressT=setTimeout(()=>{if(!pressEl)return;pressFired=true;const id=pressEl.id;pressEnd();if(navigator.vibrate)navigator.vibrate(15);openById(id)},450);
+  pressT=setTimeout(()=>{if(!pressEl)return;pressFired=true;window.__pressAt=performance.now();const id=pressEl.id;pressEnd();if(navigator.vibrate)navigator.vibrate(15);openById(id)},450);
   setTimeout(()=>{if(pressEl===el)el.classList.add('press')},150);
 });
 book.addEventListener('pointermove',e=>{if(pressEl&&Math.hypot(e.clientX-pressXY[0],e.clientY-pressXY[1])>10)pressEnd()});
 ['pointerup','pointercancel','scroll'].forEach(t=>book.addEventListener(t,pressEnd,{passive:true}));
 addEventListener('scroll',pressEnd,{passive:true});
-book.addEventListener('contextmenu',e=>{const el=e.target.closest('.w,.num');if(!el||!el.id)return;e.preventDefault();if(!pressFired){pressEnd();openById(el.id)}});
+book.addEventListener('contextmenu',e=>{const el=hitMark(e);if(!el)return;e.preventDefault();if(!pressFired){pressEnd();openById(el.id)}});
 book.addEventListener('click',e=>{if(pressFired){e.preventDefault();e.stopPropagation();pressFired=false}},true);
 let mkK=null;
 function openById(id){if(id[0]==='a')openAyahMark(+id.slice(1));else openMark(+id.slice(1))}
@@ -586,6 +607,7 @@ function surahDone(){
   const dur=sess&&sess.t0?Math.round((Date.now()-sess.t0)/1000):0;
   const rec={c,a1:E[from].v,a2:E[to-1].v,t:Date.now(),d:dur,n:to-from,w:wrong,h:sess&&sess.h||0};
   HIST.push(rec);if(HIST.length>1000)HIST.splice(0,HIST.length-1000);saveHist();sess=null;
+  setImm(false);
   finish(`سورة ${NAMES_AR[c]}: `+(wrong.length?errWord(wrong.length):'بلا أخطاء'));
   showResult(rec);
 }
@@ -728,7 +750,7 @@ function route(){
   document.body.classList.remove('stats');
   {let lp=null;try{lp=localStorage.getItem('lastPos')}catch(e){}$('tabRead').href=lp!=null?'#at-'+lp:'#surah-1';
    document.querySelectorAll('.tabbar a').forEach(a=>a.classList.toggle('on',a.dataset.tab===(h==='#stats'?'stats':'home')))}
-  if(i!=null&&dataReady){document.body.classList.add('reading');openAt(i);micBtn.disabled=!ready}
+  if(i!=null&&dataReady){document.body.classList.add('reading');setImm(true);openAt(i);micBtn.disabled=!ready}
   else{if(listening)stopListening();closeSheet();closeRes();document.body.classList.remove('reading');
     if(h==='#stats'&&dataReady){document.body.classList.add('stats');renderStats();scrollTo(0,0);document.title='سجل التسميع'}
     else{renderHome();document.title='القرآن الكريم — تسميع'}}
@@ -1159,6 +1181,10 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
+(function(){const V='1796638063';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+  fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
+    try{sessionStorage.setItem('vtry',V)}catch(e){}
+    fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
 fetch('data/quran_full.json').then(r=>r.json()).then(D=>{
   buildModel(D);buildBook();
   Promise.all([document.fonts.load('20px Hafs'),document.fonts.load('20px SurahNames'),document.fonts.load('20px qcf1')]).catch(()=>{}).then(()=>{
