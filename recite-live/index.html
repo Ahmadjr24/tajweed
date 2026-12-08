@@ -489,7 +489,8 @@ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let 
 // the streaming model writes bare mushaf letters (rasm): الصلوه، صرط، يتساءلون
 // the lam of «ال» before a sun letter is not pronounced, so the model often leaves it out: compare without it
 // a long word heard with one letter missing inside it (the model sometimes drops a letter in a long madd)
-function eqW(h,x){if(h===x)return true;if(x.length<6||h.length!==x.length-1||h[0]!==x[0])return false;
+const noA=w=>w[0]+w.slice(1).replace(/ا/g,'');
+function eqW(h,x){if(h===x)return true;if(x.length>=3&&h.length>=3&&noA(h)===noA(x))return true;if(x.length<6||h.length!==x.length-1||h[0]!==x[0])return false;
   let k=0;while(k<h.length&&h[k]===x[k])k++;return k>0&&h.slice(k)===x.slice(k+1)}
 const sunN=w=>w.replace(/ال(?=[تثدذرزسشصضطظن])/g,'ا');
 function rasm(u){return sunN(rasm0(u))}
@@ -869,9 +870,10 @@ function cancelFail(){if(failTimer){clearTimeout(failTimer);failTimer=null;failA
 function suspectFail(j){
   if(j>=N||(E[j]&&E[j].state==='ok')||j<pos)return;
   cancelFail();failAt=j;
-  failTimer=setTimeout(()=>{failTimer=null;if(pos===j&&E[j].state!=='ok'&&!done)fail(j);failAt=-1},speechOn?1100:0);
+  failTimer=setTimeout(()=>{failTimer=null;if(pos===j&&E[j].state!=='ok'&&!done)fail(j);failAt=-1},speechOn?1100:600);
 }
 function accept(from,to){
+  freshStart=false;
   if(failAt>=from&&failAt<to)cancelFail();
   // corrected straight away (within 2 s): a slip, not a mistake
   if(errorAt!==null&&errorAt>=from&&errorAt<to&&E[errorAt].failT&&performance.now()-E[errorAt].failT<QUICK_FIX)E[errorAt].errs=Math.max(0,E[errorAt].errs-1);
@@ -930,6 +932,7 @@ function finish(msg){
 function nextSurah(c){const ks=Object.keys(surahStart).map(Number).sort((a,b)=>a-b);const i=ks.indexOf(c);return i>=0&&i<ks.length-1?ks[i+1]:null}
 /* ---------- Opening a place to recite: surah, juz or a saved position ---------- */
 function openAt(i){
+  freshStart=true;
   if(listening)stopListening();
   cur=E[i].c;
   for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early||E[x].hinted){E[x].state='';E[x].errs=0;E[x].early=false;E[x].hinted=false}}
@@ -1440,7 +1443,8 @@ function sendLive(){
 }
 function nearPrev(w,prev){for(const p of prev){if(p===w||(p.length>=3&&lev(w,p)<=Math.max(1,Math.floor(p.length/3)))||(w.length<=3&&p.endsWith(w)))return true}return false}   // a misheard copy of a word just said is not a new word
 const IGNORE=new Set(['بسم','الله','الرحمن','الرحيم','اعوذ','بالله','من','الشيطن','الشيطان','الرجيم'].map(sunN));
-let savedN=0,earlyN=0,rollN=0,lastWin=null,ctcNote=null,spQueue=[],spT=0,pendSp=null,bothHits=0;
+let spAll=[],spAllT=0;const speechSaid=j=>performance.now()-spAllT<8000&&spAll.some(L=>sameWord(L,j));
+let gapOk=0,gapSkip=0,savedN=0,earlyN=0,rollN=0,lastWin=null,ctcNote=null,spQueue=[],spT=0,pendSp=null,bothHits=0;
 // the Quran model hears the start of word j now (same place in two checks, after the words already confirmed)
 function ctcSupports(j){if(!ctcNote||performance.now()-ctcNote.t>1500)return false;const R=E[j].R;
   return ctcNote.ws.some(([w,a,st])=>st&&a>=confEnd-0.2*SR&&(eqW(w,R)||(w.length>=2&&R.startsWith(w))||(R.length>=3&&w.startsWith(R))||(w.length>=3&&lev(w,R)<=Math.max(1,Math.floor(R.length/3)))))}
@@ -1484,7 +1488,7 @@ function relocate(r,ws,m,same){
   if(same){const endS=m.offset+Math.round((ws[r.i+r.n-1][2]+1)*0.04*SR);ctcFrom=Math.max(0,endS-Math.round(CTX*SR));confEnd=Math.max(confEnd,endS)}
   relocN++;status('أستمع…');
 }
-let relocN=0;
+let relocN=0,freshStart=true;
 function onCtc(m){
   busy=false;ctcRuns++;ctcMs.push(m.ms);if(ctcMs.length>20)ctcMs.shift();
   if(DEBUG)dbg({ms:m.ms,model:'stream',final:m.final,sent:m.sec&&m.sec.toFixed(1)});
@@ -1503,7 +1507,9 @@ function onCtc(m){
   if(same||m.final)ctcNote={t:performance.now(),ws:ws.map((w,i)=>[w[0],m.offset+w[1]*0.04*SR,stable(i)])};
   if(window.__tr)window.__tr.push({t:+now.toFixed(2),pos,ws:ws.map(w=>w[0]+':'+w[1]+'-'+w[2]+(w[3]!=null?'p'+w[3]:'')),tail:m.tail,nf:m.nf,fin:m.final,from:+(m.offset/SR).toFixed(2)});
   const isDone=(i,b)=>m.final||i!==m.tail||(m.nf-1-b)*0.04>=0.12;   // at a pause every heard word is complete
-  if(!(T&&T.on)&&(progressAt===0||errorAt!==null)&&ws.length>=2){
+  // only when just starting, or when the place we expect is no longer on screen (the reader scrolled away);
+  // in the middle of reciting, saying another ayah is a mistake, not a move
+  if(!(T&&T.on)&&(progressAt===0||errorAt!==null)&&(freshStart||!onScreen(pos))&&ws.length>=2){
     const r=findElsewhere(ws,stable,isDone);
     if(r){relocate(r,ws,m,same);return pump()}
   }
@@ -1525,7 +1531,7 @@ function onCtc(m){
       const b=ws[i][2],j=two?j0+1:j0;
       const fin=isDone(i,b);
       if(j<pos){   // a word shown early: confirmed once heard whole (or heard the same for a moment)
-        if(!E[j].early&&E[j].state==='ok'&&fin&&stable(i))confB=Math.max(confB,b);   // already confirmed (e.g. by the phone): the window can move past it
+        if(!E[j].early&&E[j].state==='ok'&&fin&&stable(i)&&absS(ws[best.i0])<=confEnd/SR+0.5)confB=Math.max(confB,b);   // already confirmed (e.g. by the phone): the window can move past it
         if(E[j].early){if(earlySeen[j]==null)earlySeen[j]=now;if(fin||now-earlySeen[j]>=STAB){E[j].early=false;delete earlySeen[j];confB=Math.max(confB,b)}}
         continue}
       // the newest word, still being said: show it now if it is long enough to be sure, else wait a moment
@@ -1544,13 +1550,35 @@ function onCtc(m){
   // no new words, but a word shown early may now be heard whole: let the window move on
   if(!best&&top&&top.j0!=null){let i=top.i0,j=top.j0;while(j<top.j){const two=!eqW(ws[i][0],E[j].R),jj=two?j+1:j,b=ws[i][2];
     if(E[jj].early){if(earlySeen[jj]==null)earlySeen[jj]=now;if(isDone(i,b)||now-earlySeen[jj]>=STAB){E[jj].early=false;delete earlySeen[jj];confB=Math.max(confB,b)}}
-    else if(jj<pos&&E[jj].state==='ok'&&isDone(i,b)&&stable(i))confB=Math.max(confB,b);
+    else if(jj<pos&&E[jj].state==='ok'&&isDone(i,b)&&stable(i)&&absS(ws[top.i0])<=confEnd/SR+0.5)confB=Math.max(confB,b);   // only a run that starts where the confirmed words end
     j+=two?2:1;i++}}
   // the word being said now: its first letters already match the expected word -> show it straight away
   if(!top&&ws.length)top={i:ws.length-1,j:pos};   // nothing matched (misheard context): judge the newest word alone
   if(EARLY&&top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])&&stable(top.i)){
     const h=ws[top.i][0],x=E[pos].R;
     if(h.length>=3&&h.length<x.length&&x.startsWith(h)&&h.length>=Math.ceil(x.length*0.5)){const j=pos;accept(j,j+1);E[j].early=true;earlyN++;if(same)progressAt=segLen;restFrom=ws.length}
+  }
+  // a long breath: two words in a row match a word or two further on, so the reciter is clearly past the word
+  // the model missed. If something was heard in the gap it was said (misheard); if nothing, it was skipped: a mistake, but carry on.
+  const redNow=errorAt===pos&&E[pos].failT&&performance.now()-E[pos].failT<4000;
+  if(!best&&(errorAt===null||errorAt===pos)&&!done&&pos<end){
+    let sk=null;
+    for(let i0=Math.max(0,restFrom);i0+1<ws.length&&!sk;i0++){
+      if(!isDone(i0,ws[i0][2])||!isDone(i0+1,ws[i0+1][2])||!stable(i0)||!stable(i0+1))continue;
+      for(let g=1;g<=2&&!sk;g++){const j0=pos+g;if(j0+1>=end)break;
+        if(!eqW(ws[i0][0],E[j0].R)||!eqW(ws[i0+1][0],E[j0+1].R))continue;
+        let n=2,L=ws[i0][0].length+ws[i0+1][0].length;while(i0+n<ws.length&&j0+n<end&&eqW(ws[i0+n][0],E[j0+n].R)){L+=ws[i0+n][0].length;n++}
+        if(L>=5)sk={i0,j0}}
+    }
+    if(sk){
+      const confS=confEnd/SR-0.1;let heardGap=ws.slice(restFrom,sk.i0).some(w=>absS(w)>=confS&&w[0].length>=2);
+      if(!heardGap){let said=true;for(let x=pos;x<sk.j0;x++)if(!speechSaid(x))said=false;heardGap=said||!speechOn||speechBroken}
+      let n=2;while(sk.i0+n<ws.length&&sk.j0+n<end&&isDone(sk.i0+n,ws[sk.i0+n][2])&&eqW(ws[sk.i0+n][0],E[sk.j0+n].R))n++;
+      if(errorAt===pos&&!redNow){const e=pos;errorAt=null;E[e].state='err';for(let x=e+1;x<sk.j0;x++)if(!heardGap){E[x].errs++;E[x].state='err'}pos=sk.j0;accept(sk.j0,sk.j0+n);paint(e,sk.j0);gapOk++}   // an old red word: it stays a mistake, but the reciter carries on
+      else if(heardGap){if(redNow){E[pos].errs=Math.max(0,E[pos].errs-1);E[pos].failT=0}accept(pos,sk.j0+n);gapOk++}
+      else{if(redNow){errorAt=null}for(let x=pos;x<sk.j0;x++){if(!(redNow&&x===pos))E[x].errs++;E[x].failT=0;E[x].state='err'}paint(pos,sk.j0);pos=sk.j0;accept(sk.j0,sk.j0+n);gapSkip++}
+      confB=Math.max(confB,ws[sk.i0+n-1][2]);restFrom=Math.max(restFrom,sk.i0+n);if(same)progressAt=segLen;
+    }
   }
   // only words heard whole move the window on (a word shown early may still turn out different)
   if(pendSp&&pendSp.j===pos&&!done&&errorAt===null&&performance.now()-pendSp.t<2000&&ctcSupports(pos)&&speechHas(pos)){pendSp=null;bothHits++;speechHits++;accept(pos,pos+1);progressAt=segLen;speechDone++}
@@ -1568,6 +1596,7 @@ function onCtc(m){
       if(IGNORE.has(w)||nearPrev(w,prev))continue;    // basmala / isti'adha / repeating (or a piece of) the words just before
       rest.push(w);
     }
+    window.__restDbg={restFrom,rest:[...rest],n:ws.length,pos};
     // stopped in the middle of the expected word: not a mistake
     if(rest.length&&E[pos].R.startsWith(rest[rest.length-1])&&rest[rest.length-1]!==E[pos].R)rest.pop();
     if(rest.length>=(m.final?1:2)&&!(T&&T.on&&performance.now()-T.qs[T.qi].startAt<1500)){   // a new question: words from the last one may still be in the air
@@ -1598,7 +1627,7 @@ function dbg(m){
   dbgDraw();
 }
 function dbgSpeech(ws){if(!dbgEl)dbg({ms:0});dbgEl.dataset.s=ws.slice(-4).join(' ');dbgDraw()}
-function dbgDraw(){dbgEl.textContent=`${dbgEl.dataset.w||''}\nspeech: ${speechBroken?'off':speechOn?'on':'idle'} | words by speech ${speechHits} (both ${bothHits}) | moved ${relocN} | saved by phone ${savedN}, by whisper ${whisperHits}\nheard: ${dbgEl.dataset.s||''}`;dbgEl.style.whiteSpace='pre'}
+function dbgDraw(){dbgEl.textContent=`${dbgEl.dataset.w||''}\nspeech: ${speechBroken?'off':speechOn?'on':'idle'} | words by speech ${speechHits} (both ${bothHits}) | moved ${relocN} | saved by phone ${savedN} | gaps ${gapOk}/${gapSkip}, by whisper ${whisperHits}\nheard: ${dbgEl.dataset.s||''}`;dbgEl.style.whiteSpace='pre'}
 /* ---------- Device speech recogniser: fast confirmations alongside Whisper (never marks errors) ---------- */
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,recOn=false,speechOn=false,speechBroken=!SRC,speechDone=0,speechHits=0,whisperHits=0,speechNote='';
@@ -1647,6 +1676,7 @@ function onSpeech(ws,lastFinal){
     else if(L&&errorAt===pos&&sameWord(L,pos+1)&&k+1<lim&&sameWord(letters(ws[k+1]),pos+2)){skips++;speechDone=k+2;accept(pos+1,pos+3);k++}
   }
   spQueue=ws.slice(speechDone).map(letters).filter(Boolean);spT=performance.now();
+  spAll=ws.map(letters).filter(Boolean);spAllT=spT;
   if(DEBUG)dbgSpeech(ws);
 }
 
@@ -1706,6 +1736,7 @@ async function startListening(){
     if(performance.now()-lastChunk>1500&&recOn){speechBroken=true;speechOn=false;stopSpeech();try{ctx.resume()}catch(e){}}
   },500);
   if(!(T&&T.on)&&(done||!onScreen(pos))){const v=startFromView();openAt(v!=null?v:surahStart[cur])}
+  freshStart=true;
   status(errorAt!==null?'خطأ — اقرأ الكلمة الحمراء':'أستمع…',errorAt!==null);
   micBtn.setAttribute('aria-label','أوقف');
 }
@@ -1721,7 +1752,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1796733730';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1796756140';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
@@ -1748,7 +1779,7 @@ window.__stream=async(a)=>{
   const tw=performance.now();while((busy||pendingFinal)&&performance.now()-tw<15000)await new Promise(r=>setTimeout(r,20));
   return {log,pos,errorAt,trims,ms:performance.now()-t0};
 };
-window.__ctc=(ws,tail,nf,fin)=>onCtc({segId,offset:0,sec:nf*0.04,ws,tail,nf,final:fin,ms:1});window.__raw=a=>new Promise(res=>{const go=()=>{if(busy)return setTimeout(go,10);busy=true;window.__rawRes=null;window.__rawId=++reqId;worker.postMessage({type:'ctc',final:false,id:reqId,segId:-5,offset:0,audio:a},[a.buffer]);const w=()=>window.__rawRes?res({ws:window.__rawRes.ws,nf:window.__rawRes.nf}):setTimeout(w,5);w()};go()});window.__early=()=>({earlyN,rollN,ctcMs:ctcMs.slice()});window.__T=()=>T;window.__R=i=>[E[i].R,E[i].u,E[i].early||false];window.__errs=i=>E[i].errs;window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
+window.__ctc=(ws,tail,nf,fin)=>onCtc({segId,offset:0,sec:nf*0.04,ws,tail,nf,final:fin,ms:1});window.__raw=a=>new Promise(res=>{const go=()=>{if(busy)return setTimeout(go,10);busy=true;window.__rawRes=null;window.__rawId=++reqId;worker.postMessage({type:'ctc',final:false,id:reqId,segId:-5,offset:0,audio:a},[a.buffer]);const w=()=>window.__rawRes?res({ws:window.__rawRes.ws,nf:window.__rawRes.nf}):setTimeout(w,5);w()};go()});window.__early=()=>({earlyN,rollN,ctcMs:ctcMs.slice()});window.__gap=()=>[gapOk,gapSkip,savedN,relocN,freshStart,onScreen(pos)];window.__T=()=>T;window.__R=i=>[E[i].R,E[i].u,E[i].early||false];window.__errs=i=>E[i].errs;window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
 window.__jump=c=>{location.hash='#surah-'+c};window.__setPos=i=>{pos=i;segStart=i};window.__clearErr=()=>{cancelFail();if(errorAt!==null){E[errorAt].state='';errorAt=null;paint()}window.__failInfo=null};window.__pace=()=>pace;window.__setErr=i=>{fail(i)};
 window.__speech=(ws,f,fresh)=>{speechOn=true;if(fresh)speechDone=0;onSpeech(ws,f)};window.__hits=()=>({speechHits,whisperHits,ctcRuns});window.__speechState=()=>({speechBroken,speechOn});window.__fakeTry=()=>{SS.setItem('speech-try','1')};
 }
