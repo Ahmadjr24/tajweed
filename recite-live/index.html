@@ -1421,6 +1421,7 @@ let progressAt=0,baseTurn=false,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0,confEnd=
 const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||8),EARLY=QP.has('early');   // showing a word from its first letters: off
 function sendLive(){
   const all=concat(seg,segLen);
+  if(segLen-ctcFrom>5*SR)ctcFrom=segLen-5*SR;   // a live check never re-reads more than 5 s
   const a=all.slice(ctcFrom);busy=true;
   worker.postMessage({type:'ctc',id:++reqId,segId,offset:ctcFrom,audio:a,eth:ETH()},[a.buffer]);
 }
@@ -1511,6 +1512,7 @@ function onCtc(m){
       const b=ws[i][2],j=two?j0+1:j0;
       const fin=isDone(i,b);
       if(j<pos){   // a word shown early: confirmed once heard whole (or heard the same for a moment)
+        if(!E[j].early&&E[j].state==='ok'&&fin&&stable(i))confB=Math.max(confB,b);   // already confirmed (e.g. by the phone): the window can move past it
         if(E[j].early){if(earlySeen[j]==null)earlySeen[j]=now;if(fin||now-earlySeen[j]>=STAB){E[j].early=false;delete earlySeen[j];confB=Math.max(confB,b)}}
         continue}
       // the newest word, still being said: show it now if it is long enough to be sure, else wait a moment
@@ -1529,6 +1531,7 @@ function onCtc(m){
   // no new words, but a word shown early may now be heard whole: let the window move on
   if(!best&&top&&top.j0!=null){let i=top.i0,j=top.j0;while(j<top.j){const two=!eqW(ws[i][0],E[j].R),jj=two?j+1:j,b=ws[i][2];
     if(E[jj].early){if(earlySeen[jj]==null)earlySeen[jj]=now;if(isDone(i,b)||now-earlySeen[jj]>=STAB){E[jj].early=false;delete earlySeen[jj];confB=Math.max(confB,b)}}
+    else if(jj<pos&&E[jj].state==='ok'&&isDone(i,b)&&stable(i))confB=Math.max(confB,b);
     j+=two?2:1;i++}}
   // the word being said now: its first letters already match the expected word -> show it straight away
   if(!top&&ws.length)top={i:ws.length-1,j:pos};   // nothing matched (misheard context): judge the newest word alone
@@ -1705,7 +1708,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1796710402';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1796710629';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
