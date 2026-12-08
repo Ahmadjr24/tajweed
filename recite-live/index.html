@@ -706,7 +706,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.cont
 function setImm(v){document.body.classList.toggle('imm',!!v)}
 document.addEventListener('click',e=>{
   if(!document.body.classList.contains('reading'))return;
-  if(e.target.closest('.top,.dock,#scrub,.sheet,a,button,textarea,input,#curtain'))return;
+  if(e.target.closest('.top,.dock,#scrub,.sheet,a,button,textarea,input,#curtain,.num'))return;
   if(performance.now()-(window.__pressAt||0)<800||document.querySelector('.sheet.show'))return;   // a long press is not a tap
   setImm(!document.body.classList.contains('imm'));
 });
@@ -768,6 +768,18 @@ book.addEventListener('pointermove',e=>{if(pressEl&&Math.hypot(e.clientX-pressXY
 addEventListener('scroll',pressEnd,{passive:true});
 book.addEventListener('contextmenu',e=>{const el=hitMark(e);if(!el)return;e.preventDefault();if(!pressFired){pressEnd();openById(el.id)}});
 book.addEventListener('click',e=>{if(pressFired){e.preventDefault();e.stopPropagation();pressFired=false}},true);
+/* ---------- Tap an ayah number: its words show for 2 seconds (for reciting quietly, with or without the mic) ---------- */
+book.addEventListener('click',e=>{
+  if(performance.now()-(window.__pressAt||0)<800)return;
+  const el=e.target.closest('.num[id]')||(()=>{const h=hitMark(e);return h&&h.classList.contains('num')?h:null})();
+  if(!el)return;e.stopPropagation();peekAyah(+el.id.slice(1));
+});
+function peekAyah(ai){
+  const a=AYAH[ai],to=ai+1<AYAH.length?AYAH[ai+1].first:N;
+  for(let x=a.first;x<to;x++){peeking.add(x);if(listening&&E[x].state!=='ok'&&!E[x].hinted){E[x].hinted=true;if(sess)sess.h=(sess.h||0)+1}}
+  paint(a.first,to);clearTimeout(a._pk);
+  a._pk=setTimeout(()=>{for(let x=a.first;x<to;x++)peeking.delete(x);paint(a.first,to)},2000);
+}
 let mkK=null;
 function openById(id){if(id[0]==='a')openAyahMark(+id.slice(1));else openMark(+id.slice(1))}
 function openAyahMark(ai){
@@ -1179,6 +1191,7 @@ $('sheet').addEventListener('click',e=>{if(e.target.closest('a'))closeSheet()});
 function setNavTab(t){
   let on=null;document.querySelectorAll('.tabbar a').forEach(a=>{const k=a.dataset.tab===t;a.classList.toggle('on',k);if(k)on=a});
   const g=$('tglow');if(!on){g.style.opacity='0';return}
+  if(!on.offsetWidth){clearTimeout(g._r);g._r=setTimeout(()=>setNavTab(t),120);return}   // not laid out yet: try again in a moment
   g.style.opacity='1';g.style.width=on.offsetWidth+'px';g.style.transform=`translateX(${on.offsetLeft}px)`;
   if(g._t!==t){g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop','moving');clearTimeout(g._m);g._m=setTimeout(()=>g.classList.remove('moving'),380);g._t=t}
 }
@@ -1708,7 +1721,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1796710629';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1796733730';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
