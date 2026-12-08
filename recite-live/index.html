@@ -1411,7 +1411,12 @@ function sendLive(){
 }
 function nearPrev(w,prev){for(const p of prev){if(p===w||(p.length>=3&&lev(w,p)<=Math.max(1,Math.floor(p.length/3)))||(w.length<=3&&p.endsWith(w)))return true}return false}   // a misheard copy of a word just said is not a new word
 const IGNORE=new Set(['بسم','الله','الرحمن','الرحيم','اعوذ','بالله','من','الشيطن','الشيطان','الرجيم'].map(sunN));
-let earlyN=0,rollN=0,lastWin=null;const earlySeen={};
+let earlyN=0,rollN=0,lastWin=null,ctcNote=null,spQueue=[],spT=0,pendSp=null,bothHits=0;
+// the Quran model hears the start of word j now (same place in two checks, after the words already confirmed)
+function ctcSupports(j){if(!ctcNote||performance.now()-ctcNote.t>1500)return false;const R=E[j].R;
+  return ctcNote.ws.some(([w,a,st])=>st&&a>=confEnd-0.2*SR&&(eqW(w,R)||(w.length>=2&&R.startsWith(w))||(R.length>=3&&w.startsWith(R))||(w.length>=3&&lev(w,R)<=Math.max(1,Math.floor(R.length/3)))))}
+// the phone's recognition has word j among the words it heard and the app has not used yet
+function speechHas(j){return performance.now()-spT<2000&&spQueue.some(L=>sameWord(L,j))}const earlySeen={};
 function onCtc(m){
   busy=false;ctcRuns++;ctcMs.push(m.ms);if(ctcMs.length>20)ctcMs.shift();
   if(DEBUG)dbg({ms:m.ms,model:'stream',final:m.final,sent:m.sec&&m.sec.toFixed(1)});
@@ -1427,6 +1432,7 @@ function onCtc(m){
   const prevW=lastWin&&lastWin.seg===m.segId?lastWin.ws:null;
   const stable=i=>m.final||(prevW&&prevW.some(p=>(p[0]===ws[i][0]||p[0].startsWith(ws[i][0])||ws[i][0].startsWith(p[0]))&&Math.abs(p[1]-absS(ws[i]))<=0.12));
   lastWin={seg:m.segId,ws:ws.map(w=>[w[0],absS(w)])};
+  if(same||m.final)ctcNote={t:performance.now(),ws:ws.map((w,i)=>[w[0],m.offset+w[1]*0.04*SR,stable(i)])};
   if(window.__tr)window.__tr.push({t:+now.toFixed(2),pos,ws:ws.map(w=>w[0]+':'+w[1]+'-'+w[2]+(w[3]!=null?'p'+w[3]:'')),tail:m.tail,nf:m.nf,fin:m.final,from:+(m.offset/SR).toFixed(2)});
   const isDone=(i,b)=>m.final||i!==m.tail||(m.nf-1-b)*0.04>=0.12;   // at a pause every heard word is complete
   // runs of heard words that match the expected words (from a few words back, for context and repeats)
@@ -1451,7 +1457,8 @@ function onCtc(m){
         continue}
       // the newest word, still being said: show it now if it is long enough to be sure, else wait a moment
       if(!stable(i)){stopI=i;break}
-      if(!fin){if(EARLY&&E[j].R.length>=3){early.push(j);earlySeen[j]=now}else{if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}}
+      if(!fin&&speechHas(j)){bothHits++}
+      else if(!fin){if(EARLY&&E[j].R.length>=3){early.push(j);earlySeen[j]=now}else{if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}}
       upto=j+1;last=j;if(fin)confB=Math.max(confB,b);
     }
     restFrom=Math.max(restFrom,stopI);
@@ -1472,6 +1479,7 @@ function onCtc(m){
     if(h.length>=3&&h.length<x.length&&x.startsWith(h)&&h.length>=Math.ceil(x.length*0.5)){const j=pos;accept(j,j+1);E[j].early=true;earlyN++;if(same)progressAt=segLen;restFrom=ws.length}
   }
   // only words heard whole move the window on (a word shown early may still turn out different)
+  if(pendSp&&pendSp.j===pos&&!done&&errorAt===null&&performance.now()-pendSp.t<2000&&ctcSupports(pos)&&speechHas(pos)){pendSp=null;bothHits++;speechHits++;accept(pos,pos+1);progressAt=segLen;speechDone++}
   if(same&&confB>=0){const endS=m.offset+Math.round((confB+1)*0.04*SR);ctcFrom=Math.max(0,endS-Math.round(CTX*SR));confEnd=Math.max(confEnd,endS)}
   // what was heard after the matching words: a different word (or a skipped one) is a mistake
   if(pos<N&&!done){
@@ -1516,7 +1524,7 @@ function dbg(m){
   dbgDraw();
 }
 function dbgSpeech(ws){if(!dbgEl)dbg({ms:0});dbgEl.dataset.s=ws.slice(-4).join(' ');dbgDraw()}
-function dbgDraw(){dbgEl.textContent=`${dbgEl.dataset.w||''}\nspeech: ${speechBroken?'off':speechOn?'on':'idle'} | words by speech ${speechHits}, by whisper ${whisperHits}\nheard: ${dbgEl.dataset.s||''}`;dbgEl.style.whiteSpace='pre'}
+function dbgDraw(){dbgEl.textContent=`${dbgEl.dataset.w||''}\nspeech: ${speechBroken?'off':speechOn?'on':'idle'} | words by speech ${speechHits} (both ${bothHits}), by whisper ${whisperHits}\nheard: ${dbgEl.dataset.s||''}`;dbgEl.style.whiteSpace='pre'}
 /* ---------- Device speech recogniser: fast confirmations alongside Whisper (never marks errors) ---------- */
 const SRC=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,recOn=false,speechOn=false,speechBroken=!SRC,speechDone=0,speechHits=0,whisperHits=0,speechNote='';
@@ -1547,12 +1555,18 @@ function stopSpeech(){try{if(rec){rec.onend=null;rec.abort()}}catch(e){}recOn=fa
 function onSpeech(ws,lastFinal){
   if(cur==null||done)return;
   const lim=lastFinal?ws.length:ws.length-1;
-  for(let k=speechDone;k<lim;k++){
+  for(let k=speechDone;k<ws.length;k++){
     if(pos>=surahEnd[cur])break;
-    const L=letters(ws[k]);speechDone=k+1;
-    if(L&&sameWord(L,pos)){speechHits++;accept(pos,pos+1);progressAt=segLen}
+    const L=letters(ws[k]),interim=k>=lim;
+    if(L&&sameWord(L,pos)){
+      if(!ctcSupports(pos)){pendSp={j:pos,t:performance.now()};break}   // only the phone heard it (it may be guessing): wait for the Quran model
+      speechDone=k+1;speechHits++;if(interim)bothHits++;accept(pos,pos+1);progressAt=segLen;continue}
+    if(interim)break;
+    speechDone=k+1;
+    if(false){}
     else if(L&&errorAt===pos&&sameWord(L,pos+1)&&k+1<lim&&sameWord(letters(ws[k+1]),pos+2)){skips++;speechDone=k+2;accept(pos+1,pos+3);k++}
   }
+  spQueue=ws.slice(speechDone).map(letters).filter(Boolean);spT=performance.now();
   if(DEBUG)dbgSpeech(ws);
 }
 
@@ -1627,7 +1641,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1796685967';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1796708062';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
