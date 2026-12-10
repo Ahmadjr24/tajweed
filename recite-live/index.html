@@ -188,6 +188,37 @@ body.testing .lbl{visibility:hidden}
 .chip span{font:400 22px/1.7 Hafs,serif}
 .chip small{color:var(--err);font-weight:600;font-size:12.5px}
 .hist{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.wb{display:flex;flex-direction:column;gap:10px;margin-bottom:24px}
+.wbs{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 10px}
+.wbs-h{display:flex;align-items:center;gap:10px;text-decoration:none;margin-bottom:10px}
+.wbs-h b{flex:1;font-size:16px}
+.wbs-h .cnt{font-size:12.5px;color:var(--err);font-weight:700;background:rgba(255,69,58,.12);border-radius:8px;padding:2px 8px}
+.wbs-h .go{color:var(--dim);font-size:18px}
+.wchips{display:flex;flex-wrap:wrap;gap:8px}
+.wchip{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:74px;padding:6px 10px 7px;border-radius:12px;background:var(--card2);border:1px solid var(--line);text-decoration:none}
+.wchip .ar{font:400 23px/1.6 Hafs,serif}
+.wchip .meta{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim)}
+.wchip .k{color:var(--err);font-weight:700}.wchip .k.h{color:#ffd60a}.wchip .k.s{color:#ff9f0a}
+.wchip .said{font-size:11.5px;color:#ff8a80}
+.dots{display:inline-flex;gap:3px}.dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18)}.dots i.on{background:#34c759}
+.wchip.ok{opacity:.55}.wchip.ok .ar{color:#34c759}
+details.mast{margin:-10px 0 24px}details.mast summary{color:var(--dim);font-size:14px;cursor:pointer;padding:6px 2px}
+.sd-h{text-align:center;margin:-6px 0 14px}
+.sd-h .sn{font-size:54px;color:var(--ink);line-height:1.1}
+.sd-h small{display:block;color:var(--dim);font-size:13.5px}
+.spark{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:22px}
+.spark svg{width:100%;height:90px;display:block}
+.spark .lg{display:flex;justify-content:space-between;color:var(--dim);font-size:12px;margin-top:4px}
+.amap{display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:6px;margin-bottom:8px}
+.amap a{aspect-ratio:1/1;border-radius:9px;display:grid;place-items:center;font-size:12px;font-weight:700;text-decoration:none;background:var(--card2);color:var(--dim);border:1px solid var(--line)}
+.amap a.l1{background:rgba(255,214,10,.22);color:#ffe066;border-color:transparent}
+.amap a.l2{background:rgba(255,159,10,.3);color:#ffc266;border-color:transparent}
+.amap a.l3{background:rgba(255,69,58,.38);color:#fff;border-color:transparent}
+.amap-lg{display:flex;gap:12px;color:var(--dim);font-size:12px;margin-bottom:24px}
+.amap-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
+.sd-btns{display:flex;gap:10px;margin-bottom:26px}
+.sd-btns a{flex:1;min-height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:15.5px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+.sd-btns a.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .hrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);text-decoration:none}
 .hrow .mid small{direction:rtl}
 .wipe{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--dim);cursor:pointer}
@@ -888,9 +919,10 @@ function accept(from,to){
   else if(cur!=null&&pos>=surahEnd[cur])surahDone();
   savePos();
 }
+let heardAs='';
 function fail(j){
   if(j>=N)return;
-  if(errorAt!==j){E[j].errs++;E[j].failT=performance.now()}
+  if(errorAt!==j){E[j].errs++;E[j].failT=performance.now();if(heardAs)E[j].heardAs=heardAs}heardAs='';
   errorAt=j;pos=j;E[j].state='err';
   const end=surahEnd[E[j].c];E[j].early=false;for(let x=j+1;x<end;x++){if(E[x].state)E[x].state='';E[x].early=false}
   paint(j,end);status('خطأ — اقرأ الكلمة الحمراء',true);reveal(j);
@@ -903,7 +935,7 @@ function surahDone(){
   const wrong=[];for(let x=from;x<to;x++)if(E[x].errs>0)wrong.push(x);
   const dur=sess&&sess.t0?Math.round((Date.now()-sess.t0)/1000):0;
   const rec={c,a1:E[from].v,a2:E[to-1].v,t:Date.now(),d:dur,n:to-from,w:wrong,h:sess&&sess.h||0};
-  HIST.push(rec);if(HIST.length>1000)HIST.splice(0,HIST.length-1000);saveHist();sess=null;
+  HIST.push(rec);if(HIST.length>1000)HIST.splice(0,HIST.length-1000);saveHist();noteWords(from,to,rec.t);sess=null;
   setImm(false);
   finish(`سورة ${NAMES_AR[c]}: `+(wrong.length?errWord(wrong.length):'بلا أخطاء'));
   showResult(rec);
@@ -935,7 +967,7 @@ function openAt(i){
   freshStart=true;
   if(listening)stopListening();
   cur=E[i].c;
-  for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early||E[x].hinted){E[x].state='';E[x].errs=0;E[x].early=false;E[x].hinted=false}}
+  for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early||E[x].hinted||E[x].heardAs||E[x].skip){E[x].state='';E[x].errs=0;E[x].early=false;E[x].hinted=false;E[x].heardAs='';E[x].skip=false}}
   cancelFail();pos=i;errorAt=null;done=false;segStart=i;speechDone=0;sess={c:cur,from:i,t0:null};closeRes();
   for(const p of [...drawn]){drawn.delete(p);$('p'+p).innerHTML=''}
   const p=pageOf(i);drawPage(p);if(p>1)drawPage(p-1);
@@ -945,6 +977,27 @@ function openAt(i){
   setTitleFromPage(p);savePos();
   status(ready?(listening?'أستمع…':'اضغط وابدأ القراءة'):lbl.textContent);
 }
+/* WB[i] = {c: surah, e: mistakes, s: skips, h: glimpses, last: time, heard: [what was said instead], st: right in a row, ok: mastered at} */
+let WB={};try{WB=JSON.parse(localStorage.getItem('wbook')||'{}')}catch(e){}
+const MASTER=3;
+function saveWB(){try{localStorage.setItem('wbook',JSON.stringify(WB))}catch(e){}}
+// after a recitation of words [from,to): note mistakes and glimpses; a word said right moves one step towards mastered
+function noteWords(from,to,t){
+  for(let x=from;x<to;x++){
+    const e=E[x];let w=WB[x];
+    if(e.errs>0||e.hinted){
+      if(!w)w=WB[x]={c:e.c,e:0,s:0,h:0,heard:[]};
+      if(e.errs>0){if(e.skip)w.s++;else w.e++;if(e.heardAs&&e.heardAs!==e.R){w.heard=[e.heardAs,...w.heard.filter(h=>h!==e.heardAs)].slice(0,3)}}
+      else w.h++;
+      w.last=t;w.st=0;delete w.ok;
+    }else if(w&&!w.ok&&e.state==='ok'){w.st=(w.st||0)+1;if(w.st>=MASTER)w.ok=t}
+  }
+  saveWB();
+}
+// the first time: build the book from the record kept so far
+if(!localStorage.getItem('wbook')){try{const H0=JSON.parse(localStorage.getItem('hist')||'[]');
+  for(const r of H0)for(const i of (r.w||[])){const w=WB[i]||(WB[i]={c:null,e:0,s:0,h:0,heard:[]});w.e++;w.last=r.t;w.st=0}
+  saveWB()}catch(e){}}
 let sess=null,HIST=[];try{HIST=JSON.parse(localStorage.getItem('hist')||'[]')}catch(e){}
 function saveHist(){try{localStorage.setItem('hist',JSON.stringify(HIST))}catch(e){}}
 function savePos(){if(T&&T.on)return;try{localStorage.setItem('lastPos',String(pos))}catch(e){}}
@@ -983,20 +1036,75 @@ function whenTxt(t){
   if(k===dayKey(now-864e5))return 'أمس '+tm;
   return d.toLocaleDateString('ar',{day:'numeric',month:'long'})+' · '+tm;
 }
+function wchip(i){
+  const w=WB[i],e=E[i];if(!e)return '';
+  const k=w.e?`<span class="k">✕${AR_DIGITS(w.e)}</span>`:'',sk=w.s?`<span class="k s">تخطّي ${AR_DIGITS(w.s)}</span>`:'',hk=w.h?`<span class="k h">💡${AR_DIGITS(w.h)}</span>`:'';
+  const dots=`<span class="dots">${Array.from({length:MASTER},(_,d)=>`<i class="${d<(w.ok?MASTER:w.st||0)?'on':''}"></i>`).join('')}</span>`;
+  const said=w.heard&&w.heard[0]?`<span class="said">قلت: ${esc(w.heard[0])}</span>`:'';
+  return `<a class="wchip${w.ok?' ok':''}" href="#at-${i}"><span class="ar">${esc(e.u)}</span><span class="meta">${k}${sk}${hk}${dots}</span>${said}</a>`;
+}
+// words to review, grouped by surah (or one surah); mastered ones folded away
+function wordBook(only){
+  const by={};let okN=0;const okList=[];
+  for(const k in WB){const i=+k,e=E[i];if(!e)continue;const c=e.c;if(only&&c!==only)continue;
+    if(WB[k].ok){okN++;okList.push(i);continue}(by[c]=by[c]||[]).push(i)}
+  const groups=Object.entries(by).map(([c,is])=>({c:+c,is:is.sort((a,b)=>a-b),last:Math.max(...is.map(i=>WB[i].last||0))}))
+    .sort((a,b)=>b.is.length-a.is.length||b.last-a.last);
+  let h='';
+  if(groups.length){
+    h+=`<div class="st-sec">كلمات تحتاج مراجعة</div><div class="wb">`;
+    for(const g of groups){
+      const head=only?'':`<a class="wbs-h" href="#/sura-${g.c}"><b>سورة ${esc(NAMES_AR[g.c])}</b><span class="cnt">${AR_DIGITS(g.is.length)} ${g.is.length===1?'كلمة':g.is.length<=10?'كلمات':'كلمة'}</span><span class="go">‹</span></a>`;
+      h+=`<div class="wbs">${head}<div class="wchips">${g.is.map(wchip).join('')}</div></div>`;
+    }
+    h+='</div>';
+  }else if(only)h+=`<p class="empty" style="margin-bottom:22px">ما في كلمات بدها مراجعة بهالسورة 👌</p>`;
+  if(okN)h+=`<details class="mast"><summary>✓ كلمات أتقنتها (${AR_DIGITS(okN)})</summary><div class="wchips" style="margin-top:8px">${okList.sort((a,b)=>a-b).map(wchip).join('')}</div></details>`;
+  return h;
+}
+// one surah: every recitation, accuracy over time, which ayat are hard, its words
+function renderSurahStats(c){
+  const el=$('stBody'),R=HIST.filter(r=>!r.type&&r.c===c);
+  const a0=surahStart[c],nA=CH[c][3];
+  const perA=new Array(nA+1).fill(0);
+  for(const r of HIST)for(const i of (r.w||[]))if(E[i]&&E[i].c===c)perA[E[i].v]++;
+  for(const k in WB){const e=E[+k];if(e&&e.c===c&&WB[k].h)perA[e.v]+=0.5*WB[k].h}
+  const acc=R.map(r=>Math.round(100*(r.n-r.w.length)/Math.max(1,r.n)));
+  const best=acc.length?Math.max(...acc):null,lastR=R[R.length-1];
+  let h=`<div class="sd-h"><span class="sn">${String(c).padStart(3,'0')}</span><small>${R.length?`سمّعتها ${AR_DIGITS(R.length)} ${R.length===1?'مرة':R.length<=10?'مرات':'مرة'} · أفضل دقة ${AR_DIGITS(best)}٪ · آخر مرة ${whenTxt(lastR.t)}`:'لسّا ما سمّعتها لآخرها'}</small></div>
+  <div class="sd-btns"><a class="pri" href="#surah-${c}">سمّع السورة</a></div>`;
+  if(acc.length>=2){
+    const W=300,Hh=80,n=acc.length,x=k=>n===1?W/2:8+k*(W-16)/(n-1),y=v=>Hh-6-(v/100)*(Hh-12);
+    const pts=acc.map((v,k)=>`${x(k).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    h+=`<div class="st-sec">الدقة مع الوقت</div><div class="spark"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${y(100)}" y2="${y(100)}" stroke="rgba(255,255,255,.08)"/><polyline points="${pts}" fill="none" stroke="#2ca4ab" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>${acc.map((v,k)=>`<circle cx="${x(k)}" cy="${y(v)}" r="3.5" fill="${v>=95?'#34c759':v>=80?'#ffd60a':'#ff453a'}"/>`).join('')}</svg><div class="lg"><span>${whenTxt(R[0].t)}</span><span>${AR_DIGITS(acc[acc.length-1])}٪ آخر مرة</span></div></div>`;
+  }
+  h+=`<div class="st-sec">خريطة الآيات</div><div class="amap">`;
+  for(let v=1;v<=nA;v++){const k=perA[v],l=k>=3?3:k>=1.5?2:k>0?1:0;
+    const ai=E[a0].ai+v-1,first=AYAH[ai]?AYAH[ai].first:a0;
+    h+=`<a class="${l?'l'+l:''}" href="#at-${first}" title="الآية ${v}">${AR_DIGITS(v)}</a>`}
+  h+=`</div><div class="amap-lg"><span><i style="background:var(--card2)"></i>صح</span><span><i style="background:rgba(255,214,10,.5)"></i>قليل</span><span><i style="background:rgba(255,159,10,.6)"></i>متوسط</span><span><i style="background:rgba(255,69,58,.7)"></i>كتير</span></div>`;
+  h+=wordBook(c);
+  if(R.length){h+=`<div class="st-sec">كل التسميعات</div><div class="hist">`;
+    for(let k=R.length-1;k>=0;k--){const r=R[k],n=r.w.length,whole=r.a1===1&&r.a2===nA;
+      h+=`<div class="hrow"><span class="mid"><b>${whole?'السورة كاملة':`الآيات ${AR_DIGITS(r.a1)}–${AR_DIGITS(r.a2)}`}</b><small>${whenTxt(r.t)}${r.d?' · '+fmtDur(r.d):''}${r.h?' · 💡 '+AR_DIGITS(r.h):''}</small></span><span class="badge ${n?'bad':'good'}">${n?errWord(n):'✓ بلا أخطاء'}</span></div>`}
+    h+='</div>'}
+  el.innerHTML=h;
+  document.querySelector('#stats .st-h h1').textContent='سورة '+NAMES_AR[c];
+  document.querySelector('#stats .st-h .back').setAttribute('href','#/stats');
+}
 function renderStats(){
+  document.querySelector('#stats .st-h h1').textContent='سجل التسميع';document.querySelector('#stats .st-h .back').setAttribute('href','#/');
   const H=HIST.filter(r=>!r.type),TS=HIST.filter(r=>r.type==='t'),el=$('stBody');
-  if(!H.length&&!TS.length){el.innerHTML='<p class="empty">ما في تسميع مسجّل بعد. سمّع سورة لآخرها وبتطلع نتيجتها هون.</p><a class="start" href="#/">اختر سورة</a>';return}
+  if(!H.length&&!TS.length&&!Object.keys(WB).length){el.innerHTML='<p class="empty">ما في تسميع مسجّل بعد. سمّع سورة لآخرها وبتطلع نتيجتها هون.</p><a class="start" href="#/">اختر سورة</a>';return}
   const sur=new Set(H.map(r=>r.c)).size,words=H.reduce((a,r)=>a+r.n,0),wrong=H.reduce((a,r)=>a+r.w.length,0);
   const days=new Set(H.map(r=>dayKey(r.t)));let streak=0;for(let t=Date.now();days.has(dayKey(t));t-=864e5)streak++;
   if(!streak&&days.has(dayKey(Date.now()-864e5)))for(let t=Date.now()-864e5;days.has(dayKey(t));t-=864e5)streak++;
-  const cnt={};HIST.forEach(r=>r.w.forEach(i=>cnt[i]=(cnt[i]||0)+1));
-  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,12);
   let h=`<div class="tiles">
     <div class="tile"><b>${AR_DIGITS(sur)}</b><small>سورة مسمّعة</small></div>
     <div class="tile"><b>${AR_DIGITS(H.length)}</b><small>مرة تسميع</small></div>
     <div class="tile"><b>${AR_DIGITS(Math.round(100*(words-wrong)/Math.max(1,words)))}٪</b><small>الدقة</small></div>
     <div class="tile"><b>${AR_DIGITS(streak)}</b><small>${streak===1?'يوم':'أيام'} متتالية</small></div></div>`;
-  if(top.length)h+=`<div class="st-sec">كلمات تحتاج مراجعة</div><div class="chips">${top.map(([i,k])=>`<a class="chip" href="#at-${i}"><span>${esc(E[i].u)}</span><small>${AR_DIGITS(k)}×</small></a>`).join('')}</div>`;
+  h+=wordBook(null);
   if(TS.length){h+=`<div class="st-sec">آخر الاختبارات</div><div class="hist">`;
     for(let k=TS.length-1;k>=Math.max(0,TS.length-10);k--){const r=TS[k];
       h+=`<div class="hrow"><span class="no"><i>✓</i></span><span class="mid"><b>${r.qs.length} ${r.qs.length<=10?'أسئلة':'سؤالاً'} · ${juzTxt(r.juz)}</b><small>${whenTxt(r.t)}${r.d?' · '+fmtDur(r.d):''}</small></span><span class="badge ${r.score>=75?'good':'bad'}">${AR_DIGITS(r.score)}٪</span></div>`}
@@ -1004,11 +1112,11 @@ function renderStats(){
   h+=`<div class="st-sec">آخر التسميعات</div><div class="hist">`;
   for(let k=H.length-1;k>=Math.max(0,H.length-60);k--){
     const r=H[k],n=r.w.length,whole=r.a1===1&&r.a2===CH[r.c][3];
-    h+=`<a class="hrow" href="#surah-${r.c}"><span class="no"><i>${r.c}</i></span><span class="mid"><b>سورة ${esc(NAMES_AR[r.c])}${whole?'':` <small>(${AR_DIGITS(r.a1)}–${AR_DIGITS(r.a2)})</small>`}</b><small>${whenTxt(r.t)}${r.d?' · '+fmtDur(r.d):''}${r.h?' · 💡 '+AR_DIGITS(r.h):''}</small></span><span class="badge ${n?'bad':'good'}">${n?errWord(n):'✓ بلا أخطاء'}</span></a>`;
+    h+=`<a class="hrow" href="#/sura-${r.c}"><span class="no"><i>${r.c}</i></span><span class="mid"><b>سورة ${esc(NAMES_AR[r.c])}${whole?'':` <small>(${AR_DIGITS(r.a1)}–${AR_DIGITS(r.a2)})</small>`}</b><small>${whenTxt(r.t)}${r.d?' · '+fmtDur(r.d):''}${r.h?' · 💡 '+AR_DIGITS(r.h):''}</small></span><span class="badge ${n?'bad':'good'}">${n?errWord(n):'✓ بلا أخطاء'}</span></a>`;
   }
   h+=`</div><button class="wipe" id="wipe">مسح السجل</button>`;
   el.innerHTML=h;
-  const w=$('wipe');w.onclick=()=>{if(!w.classList.contains('sure')){w.classList.add('sure');w.textContent='اضغط مرة ثانية للتأكيد';setTimeout(()=>{w.classList.remove('sure');w.textContent='مسح السجل'},4000);return}HIST.length=0;saveHist();renderStats()};
+  const w=$('wipe');w.onclick=()=>{if(!w.classList.contains('sure')){w.classList.add('sure');w.textContent='اضغط مرة ثانية للتأكيد';setTimeout(()=>{w.classList.remove('sure');w.textContent='مسح السجل'},4000);return}HIST.length=0;saveHist();WB={};saveWB();renderStats()};
 }
 /* ================= Test «أكمل»: random ayah starts, recite on from memory ================= */
 let T=null,TA=null;
@@ -1081,7 +1189,7 @@ function softReset(){
 }
 function openQ(){
   const q=T.qs[T.qi];cur=q.c;clearTimeout(T.advT);
-  for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early||E[x].hinted){E[x].state='';E[x].errs=0;E[x].early=false;E[x].hinted=false}}
+  for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early||E[x].hinted||E[x].heardAs||E[x].skip){E[x].state='';E[x].errs=0;E[x].early=false;E[x].hinted=false;E[x].heardAs='';E[x].skip=false}}
   cancelFail();errorAt=null;done=false;sess=null;closeRes();
   for(let x=q.s;x<q.s+q.w;x++)E[x].state='ok';
   pos=q.s+q.w;segStart=pos;softReset();
@@ -1097,6 +1205,7 @@ function qDone(kind){
   for(let x=from;x<q.e;x++){if(E[x].errs>0)wrong.push(x);if(E[x].hinted)hints++}
   const said=Math.max(0,Math.min(pos,q.e)-from),total=q.e-from;
   q.res={kind,w:wrong,h:hints,said,total,d:Math.round((Date.now()-q.t0)/1000)};
+  if(kind!=='idk')noteWords(from,from+said,Date.now());
   q.score=kind==='idk'?0:Math.max(0,100-15*wrong.length-5*hints);
   cancelFail();errorAt=null;done=true;
   const where=`سورة ${NAMES_AR[q.c]} · ${q.a1===q.a2?'الآية '+AR_DIGITS(q.a1):'الآيات '+AR_DIGITS(q.a1)+'–'+AR_DIGITS(q.a2)}`;
@@ -1210,12 +1319,12 @@ function route(){
   let m;
   if((m=h.match(/^#surah-(\d+)$/))&&surahStart[+m[1]]!=null)i=surahStart[+m[1]];
   else if((m=h.match(/^#juz-(\d+)$/))&&JUZ[+m[1]])i=JUZ[+m[1]].first;
-  else if((m=h.match(/^#at-(\d+)$/))&&E[+m[1]])i=+m[1];
+  else if((m=h.match(/^#at-(\d+)$/))&&E[+m[1]]){i=+m[1];if(WB[i])setTimeout(()=>{peeking.add(i);paint(i,i+1);setTimeout(()=>{peeking.delete(i);paint(i,i+1)},2500)},450)}
   document.body.classList.remove('stats','testpage');
   if(T&&T.on&&h!=='#quiz')abortTest();
   if(h==='#quiz'){if(T&&T.on&&dataReady){closeCurtain();document.body.classList.add('reading','opened','testing');readerOpened=true;setImm(false);setHidden(true);openQ();if(!fitted)fit();micBtn.disabled=!ready;return}location.replace('#/test');return}
   document.body.classList.remove('testing');
-  setNavTab(h==='#/stats'?'stats':h==='#/test'?'test':(h===''||h==='#/'||h==='#')?'home':'read');
+  setNavTab(h==='#/stats'||/^#\/sura-/.test(h)?'stats':h==='#/test'?'test':(h===''||h==='#/'||h==='#')?'home':'read');
   if(!dataReady)return;
   if(i!=null){
     closeCurtain();closeSheet();
@@ -1228,6 +1337,7 @@ function route(){
   if(listening)stopListening();closeSheet();closeRes();
   if(!readerOpened)openLast();
   if(h==='#/test'){document.body.classList.add('testpage');renderTest();$('pg-test').scrollTop=0;show('test');document.title='اختبار «أكمل»'}
+  else if((m=h.match(/^#\/sura-(\d+)$/))&&CH[+m[1]]){document.body.classList.add('stats');renderSurahStats(+m[1]);$('pg-stats').scrollTop=0;show('stats');document.title='سورة '+NAMES_AR[+m[1]]}
   else if(h==='#/stats'){document.body.classList.add('stats');renderStats();$('pg-stats').scrollTop=0;show('stats');document.title='سجل التسميع'}
   else{renderHome();$('pg-home').scrollTop=0;show('home');document.title='القرآن الكريم — تسميع'}
 }
@@ -1576,7 +1686,7 @@ function onCtc(m){
       let n=2;while(sk.i0+n<ws.length&&sk.j0+n<end&&isDone(sk.i0+n,ws[sk.i0+n][2])&&eqW(ws[sk.i0+n][0],E[sk.j0+n].R))n++;
       if(errorAt===pos&&!redNow){const e=pos;errorAt=null;E[e].state='err';for(let x=e+1;x<sk.j0;x++)if(!heardGap){E[x].errs++;E[x].state='err'}pos=sk.j0;accept(sk.j0,sk.j0+n);paint(e,sk.j0);gapOk++}   // an old red word: it stays a mistake, but the reciter carries on
       else if(heardGap){if(redNow){E[pos].errs=Math.max(0,E[pos].errs-1);E[pos].failT=0}accept(pos,sk.j0+n);gapOk++}
-      else{if(redNow){errorAt=null}for(let x=pos;x<sk.j0;x++){if(!(redNow&&x===pos))E[x].errs++;E[x].failT=0;E[x].state='err'}paint(pos,sk.j0);pos=sk.j0;accept(sk.j0,sk.j0+n);gapSkip++}
+      else{if(redNow){errorAt=null}for(let x=pos;x<sk.j0;x++){if(!(redNow&&x===pos)){E[x].errs++;E[x].skip=true}E[x].failT=0;E[x].state='err'}paint(pos,sk.j0);pos=sk.j0;accept(sk.j0,sk.j0+n);gapSkip++}
       confB=Math.max(confB,ws[sk.i0+n-1][2]);restFrom=Math.max(restFrom,sk.i0+n);if(same)progressAt=segLen;
     }
   }
@@ -1601,6 +1711,7 @@ function onCtc(m){
     if(rest.length&&E[pos].R.startsWith(rest[rest.length-1])&&rest[rest.length-1]!==E[pos].R)rest.pop();
     if(rest.length>=(m.final?1:2)&&!(T&&T.on&&performance.now()-T.qs[T.qi].startAt<1500)){   // a new question: words from the last one may still be in the air
       if(pos>0&&E[pos-1].early){rollN++;const k=pos-1;E[k].early=false;E[k].state='';pos=k;paint(k,k+1)}
+      heardAs=rest[0]||'';
       window.__failInfo={final:m.final,heard:ws.map(x=>x[0]),rest,restFrom,pos,exp:E.slice(Math.max(0,pos-3),pos+2).map(e=>e.R)};(window.__failLog=window.__failLog||[]).push(window.__failInfo);suspectFail(pos)}
   }
   for(const k in ctcSeen)if(+k<pos)delete ctcSeen[k];
@@ -1752,7 +1863,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1796756140';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1796870941';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
@@ -1779,7 +1890,7 @@ window.__stream=async(a)=>{
   const tw=performance.now();while((busy||pendingFinal)&&performance.now()-tw<15000)await new Promise(r=>setTimeout(r,20));
   return {log,pos,errorAt,trims,ms:performance.now()-t0};
 };
-window.__ctc=(ws,tail,nf,fin)=>onCtc({segId,offset:0,sec:nf*0.04,ws,tail,nf,final:fin,ms:1});window.__raw=a=>new Promise(res=>{const go=()=>{if(busy)return setTimeout(go,10);busy=true;window.__rawRes=null;window.__rawId=++reqId;worker.postMessage({type:'ctc',final:false,id:reqId,segId:-5,offset:0,audio:a},[a.buffer]);const w=()=>window.__rawRes?res({ws:window.__rawRes.ws,nf:window.__rawRes.nf}):setTimeout(w,5);w()};go()});window.__early=()=>({earlyN,rollN,ctcMs:ctcMs.slice()});window.__gap=()=>[gapOk,gapSkip,savedN,relocN,freshStart,onScreen(pos)];window.__T=()=>T;window.__R=i=>[E[i].R,E[i].u,E[i].early||false];window.__errs=i=>E[i].errs;window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
+window.__ctc=(ws,tail,nf,fin)=>onCtc({segId,offset:0,sec:nf*0.04,ws,tail,nf,final:fin,ms:1});window.__raw=a=>new Promise(res=>{const go=()=>{if(busy)return setTimeout(go,10);busy=true;window.__rawRes=null;window.__rawId=++reqId;worker.postMessage({type:'ctc',final:false,id:reqId,segId:-5,offset:0,audio:a},[a.buffer]);const w=()=>window.__rawRes?res({ws:window.__rawRes.ws,nf:window.__rawRes.nf}):setTimeout(w,5);w()};go()});window.__early=()=>({earlyN,rollN,ctcMs:ctcMs.slice()});window.__heardAs=v=>{heardAs=v};window.__WB=()=>WB;window.__gap=()=>[gapOk,gapSkip,savedN,relocN,freshStart,onScreen(pos)];window.__T=()=>T;window.__R=i=>[E[i].R,E[i].u,E[i].early||false];window.__errs=i=>E[i].errs;window.__state=()=>({pos,errorAt,done,n:N,start:surahStart});
 window.__jump=c=>{location.hash='#surah-'+c};window.__setPos=i=>{pos=i;segStart=i};window.__clearErr=()=>{cancelFail();if(errorAt!==null){E[errorAt].state='';errorAt=null;paint()}window.__failInfo=null};window.__pace=()=>pace;window.__setErr=i=>{fail(i)};
 window.__speech=(ws,f,fresh)=>{speechOn=true;if(fresh)speechDone=0;onSpeech(ws,f)};window.__hits=()=>({speechHits,whisperHits,ctcRuns});window.__speechState=()=>({speechBroken,speechOn});window.__fakeTry=()=>{SS.setItem('speech-try','1')};
 }
