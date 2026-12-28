@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous">
 <script>
 (()=>{try{const t=localStorage.getItem('th')||'dark',h=new Date().getHours(),L=t==='light'||(t==='auto'&&h>=6&&h<18);
-  if(L)document.documentElement.classList.add('light');if(localStorage.getItem('pm')==='book')document.documentElement.classList.add('paged');{const h=localStorage.getItem('hd')||'kabir';document.documentElement.style.setProperty('--bx',h==='classic'?'0':h==='blue'?'1.05':'.42')}}catch(e){}})();
+  if(L)document.documentElement.classList.add('light');if(localStorage.getItem('pm')==='book')document.documentElement.classList.add('paged');{let h=localStorage.getItem('hd')||'auto';if(h==='auto')h=L?'kabir':'mono';const B={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',classic:'0'};document.documentElement.style.setProperty('--bx',B[h]||'.42')}}catch(e){}})();
 </script>
 <script>
 // use every CPU core for the speech engine: a small service worker adds the needed headers; one reload the first time
@@ -364,10 +364,10 @@ body.imm.listening.recite #live,body.imm.listening.testing #live{opacity:1}
 .ban{position:relative;height:1.92em}
 .ban svg{position:absolute;inset:.18em 0;width:100%;height:calc(100% - .36em)}
 .ban.hd{height:calc(1.92em + var(--bx,0) * 1em)}
-.ban.hd-blue .nm,.set-hd button[data-v=blue] .pv span{color:#1d1b18}
-.set-hd button[data-v=blue] .pv{height:44px}
+.set-hd .pv{height:40px}
 .ban.hd img{position:absolute;inset:.1em 0;width:100%;height:calc(100% - .2em);display:block;-webkit-user-drag:none;user-select:none;pointer-events:none}
 html:not(.light) .ban.hd img{filter:brightness(.88) saturate(.92)}
+html:not(.light) .ban.hd-mono img{filter:none}
 .ban .nm{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:1.25em;direction:ltr;line-height:1}
 .bas{justify-content:center;gap:.1em}
 .pmark{height:1.2em;display:flex;align-items:center;gap:10px;color:#56565b;font:11px/1 system-ui,sans-serif;direction:ltr}
@@ -910,6 +910,7 @@ function applyTheme(){
   const h=new Date().getHours(),L=TH==='light'||(TH==='auto'&&h>=6&&h<18);
   document.documentElement.classList.toggle('light',L);
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=L?'#f6f3ea':'#1c1c1e';
+  if(window.hdUpdate)hdUpdate();
 }
 applyTheme();setInterval(applyTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
 function setVH(){document.documentElement.style.setProperty('--vh',innerHeight+'px')}
@@ -921,7 +922,7 @@ function setOpts(){
 function openSettings(){setOpts();tjLegend();hdOpts();$('set').classList.add('show')}
 function closeSettings(){$('set').classList.remove('show')}
 $('gearBtn').onclick=openSettings;$('setX').onclick=closeSettings;$('set').onclick=e=>{if(e.target.id==='set')closeSettings()};
-$('setTH').onclick=e=>{const b=e.target.closest('button');if(!b)return;TH=b.dataset.v;try{localStorage.setItem('th',TH)}catch(_){}applyTheme();setOpts()};
+$('setTH').onclick=e=>{const b=e.target.closest('button');if(!b)return;TH=b.dataset.v;try{localStorage.setItem('th',TH)}catch(_){}applyTheme();setOpts();hdOpts()};
 $('setPM').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===PM)return;
   const p=curPage||(E[Math.min(pos,N-1)]&&E[Math.min(pos,N-1)].page)||1;
   PM=b.dataset.v;try{localStorage.setItem('pm',PM)}catch(_){}
@@ -1116,15 +1117,19 @@ tjLegend();setTimeout(tjApply,0);
 window.__tj=()=>({TJ,tjState,data:Array.isArray(tjData)});
 
 /* ---------- Surah headers: ornaments from King Fahd Complex mushafs (quran-assets), or the app's own ---------- */
-const HDS=[['blue','مزخرف — أزرق وذهبي'],['kabir','مصحف المدينة — الكبير'],['mumtaza','مصحف المدينة — الممتاز'],['m1414','مصحف المدينة — ١٤١٤'],['adi','المصحف العادي'],['classic','بسيط — بلون الثيم']];
-let HD='kabir';try{HD=localStorage.getItem('hd')||'kabir'}catch(e){}
-const HDX={blue:'webp'},HDB={blue:'1.05',classic:'0'},hdSrc=v=>`img/headers/${v}.${HDX[v]||'svg'}`,hdBx=v=>HDB[v]||'.42';
-if(!HDS.some(h=>h[0]===HD))HD='kabir';
+const HDS=[['auto','تلقائي — الكبير بالنهار، الأسود بالليل'],['mono','أسود وفضي'],['blue','أزرق وذهبي'],['teal','فيروزي وذهبي'],['green','أخضر وذهبي'],['purple','بنفسجي وفضي'],['red','أحمر قرمزي'],['kabir','مصحف المدينة — الكبير'],['mumtaza','مصحف المدينة — الممتاز'],['m1414','مصحف المدينة — ١٤١٤'],['adi','المصحف العادي'],['classic','بسيط — بلون الثيم']];
+let HDsel='auto';try{HDsel=localStorage.getItem('hd')||'auto'}catch(e){}
+const HDX={teal:1,purple:1,red:1,mono:1,blue:1,green:1},HDB={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',classic:'0'},hdSrc=v=>`img/headers/${v}.${HDX[v]?'webp':'svg'}`,hdBx=v=>HDB[v]||'.42';
+const hdReal=v=>v==='auto'?(document.documentElement.classList.contains('light')?'kabir':'mono'):v;
+let HD=hdReal(HDsel);
+if(!HDS.some(h=>h[0]===HDsel)){HDsel='auto';HD=hdReal('auto')}
 function hdOpts(){
-  $('setHD').innerHTML=HDS.map(([v,n])=>`<button data-v="${v}" class="${v===HD?'on':''}"><span class="pv">${v==='classic'?'<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#banner"/></svg>':`<img src="${hdSrc(v)}" alt="">`}<span>001</span></span>${n}</button>`).join('');
+  $('setHD').innerHTML=HDS.map(([v,n])=>`<button data-v="${v}" class="${v===HDsel?'on':''}"><span class="pv">${hdReal(v)==='classic'?'<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#banner"/></svg>':`<img src="${hdSrc(hdReal(v))}" alt="">`}<span>001</span></span>${n}</button>`).join('');
 }
-$('setHD').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===HD)return;
-  HD=b.dataset.v;try{localStorage.setItem('hd',HD)}catch(_){}hdOpts();
+$('setHD').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===HDsel)return;
+  HDsel=b.dataset.v;try{localStorage.setItem('hd',HDsel)}catch(_){}hdOpts();hdUpdate()};
+// redraw the drawn pages when the header in use changes (a choice, or the theme switching while on auto)
+window.hdUpdate=function(){const r=hdReal(HDsel);if(r===HD)return;HD=r;
   const keep=pagedOn()?(pgCur||pageAtCenter()):null,anchor=keep?null:(()=>{const p=curPage||1,s=$('p'+p);return s?[p,s.getBoundingClientRect().top]:null})();
   document.documentElement.style.setProperty('--bx',hdBx(HD));
   drawn.forEach(p=>{const s=$('p'+p);if(s){s.innerHTML=pageHTML(p);centreShort(s)}});
@@ -2262,7 +2267,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798485041';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798486359';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
