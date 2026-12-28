@@ -539,6 +539,41 @@ html.paged .book .page.pg-mv{will-change:transform;z-index:3}
 .cgear svg{width:22px;height:22px}
 .search::-webkit-search-cancel-button{filter:grayscale(1) brightness(1.4)}
 html.light .search::-webkit-search-cancel-button{filter:grayscale(1) brightness(.6)}
+
+/* ---------- tajweed colours ---------- */
+:root{--tj1:#7c7872;--tj3:#ff5a72;--tj4:#ffad4a;--tj5:#e9c75e;--tj6:#4fd68b;--tj7:#86a3ff;--tj8:#5ccfff;--tj9:#ff7b5e}
+html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a;--tj7:#2a4fc7;--tj8:#0b97cf;--tj9:#d9362b}
+.tjpop{position:fixed;z-index:22;left:12px;right:12px;max-width:440px;margin:0 auto;background:var(--gl);border:1px solid var(--glb);border-radius:22px;padding:14px 14px 10px;box-shadow:0 14px 40px rgba(0,0,0,.35);max-height:calc(var(--vh,100vh) - 110px);overflow-y:auto;overscroll-behavior:contain;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);opacity:0;transform:translateY(8px) scale(.97);transition:opacity .18s ease,transform .22s cubic-bezier(.2,.9,.3,1.2);pointer-events:none}
+.tjpop.show{opacity:1;transform:none;pointer-events:auto}
+.tjpop .tw{font-family:"Hafs";font-size:38px;line-height:1.7;text-align:center;color:var(--ink);direction:rtl;padding:0 6px 4px}
+.tjpop .tw b{font-weight:inherit}
+.tjpop .tx{position:absolute;top:8px;left:10px;width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--dim);font-size:15px;cursor:pointer}
+.tjr{border-top:1px solid var(--line)}
+.tjr>button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--ink);padding:11px 2px;font:600 15.5px/1.3 "IBM Plex Sans Arabic",system-ui,sans-serif;text-align:right;cursor:pointer}
+.tjr>button i{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent)}
+.tjr>button em{font-style:normal;font-size:12px;font-weight:600;padding:3px 8px;border-radius:9px;margin-inline-start:auto;background:var(--card2);color:var(--dim);white-space:nowrap}
+.tjr>button svg{width:16px;height:16px;color:var(--dim);transition:transform .25s;flex:none}
+.tjr.open>button svg{transform:rotate(180deg)}
+.tjr .tjd{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}
+.tjr.open .tjd{grid-template-rows:1fr}
+.tjr .tjd>div{overflow:hidden}
+.tjr .tjd p{margin:0 22px 8px 0;color:var(--ink);opacity:.92;font-size:14.5px;line-height:1.75}
+.tjr .tjd p.def{color:var(--dim);opacity:1;font-size:13.5px}
+.tjr .tjd p.lt{font-family:"Hafs";font-size:20px;color:var(--dim);opacity:1}
+.tjleg{display:flex;flex-wrap:wrap;gap:6px 12px;margin:2px 2px 16px;font-size:12.5px;color:var(--dim)}
+.tjleg span{display:inline-flex;align-items:center;gap:6px}
+.tjleg i{width:10px;height:10px;border-radius:50%}
+.set-tog{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border-radius:16px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);cursor:pointer;margin-bottom:10px;text-align:right;font:inherit}
+.set-tog b{font-size:15px;font-weight:600;display:block}
+.set-tog small{color:var(--dim);font-size:12.5px}
+.set-tog .sw{margin-inline-start:auto;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.set-tog .sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .22s cubic-bezier(.3,.9,.4,1.2)}
+.set-tog.on{border-color:var(--acc)}
+.set-tog.on .sw{background:var(--acc)}
+.set-tog.on .sw::after{transform:translateX(-18px)}
+.tjdots{display:flex;gap:3px;flex:none}
+.tjdots i{width:7px;height:20px;border-radius:4px}
+.w.tjsel{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px}
 </style>
 <div id="qtoast" role="status"><div class="big"></div><small></small></div>
 <div class="sheet" id="set" role="dialog" aria-modal="true" aria-labelledby="setT">
@@ -549,6 +584,9 @@ html.light .search::-webkit-search-cancel-button{filter:grayscale(1) brightness(
       <button data-v="scroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="2" width="12" height="8" rx="1.5"/><rect x="6" y="14" width="12" height="8" rx="1.5"/><path d="M21 8v8M19.5 14.5 21 16l1.5-1.5"/></svg><b>تمرير متواصل</b><small>الصفحات تحت بعض</small></button>
       <button data-v="book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6c-2-1.5-5-2-9-2v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/></svg><b>قلب الصفحات</b><small>صفحة صفحة متل المصحف</small></button>
     </div>
+    <div class="set-sec">التجويد</div>
+    <button class="set-tog" id="setTJ"><span class="tjdots"><i style="background:var(--tj6)"></i><i style="background:var(--tj9)"></i><i style="background:var(--tj8)"></i><i style="background:var(--tj7)"></i></span><span><b>ألوان التجويد</b><small>المس أي كلمة ملوّنة لتعرف حكمها</small></span><span class="sw"></span></button>
+    <div class="tjleg" id="tjLeg"></div>
     <div class="set-sec">المظهر</div>
     <div class="set-opts three" id="setTH">
       <button data-v="dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><b>داكن</b></button>
@@ -558,6 +596,7 @@ html.light .search::-webkit-search-cancel-button{filter:grayscale(1) brightness(
     <p class="set-note">التلقائي: فاتح من ٦ الصبح لـ ٦ المسا، وداكن بالليل.</p>
   </div>
 </div>
+<div class="tjpop" id="tjPop" role="dialog" aria-label="حكم التجويد"><button class="tx" id="tjX" aria-label="إغلاق">✕</button><div class="tw" id="tjW"></div><div id="tjL"></div></div>
 <nav class="tabbar" id="tabbar" aria-label="التنقل">
   <span class="glow" id="tglow" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i></span>
   <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>الرئيسية</span></a>
@@ -680,8 +719,9 @@ function pageChrome(p){
 }
 function drawPage(p){
   if(drawn.has(p))return;drawn.add(p);
-  const s=$('p'+p);s.style.fontFamily=`qcf${p}`;s.innerHTML=pageHTML(p);
+  const s=$('p'+p);s.style.fontFamily=pageFont(p);s.innerHTML=pageHTML(p);
   document.fonts.load(`20px qcf${p}`).catch(()=>{}).then(()=>{if(drawn.has(p))centreShort(s)});
+  if(tjState)document.fonts.load(`20px qcf4_${p}`).catch(()=>{}).then(()=>{if(drawn.has(p))centreShort(s)});
 }
 function undrawPage(p){
   if(!drawn.has(p))return;
@@ -862,7 +902,7 @@ function setOpts(){
   $('setPM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===PM));
   $('setTH').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===TH));
 }
-function openSettings(){setOpts();$('set').classList.add('show')}
+function openSettings(){setOpts();tjLegend();$('set').classList.add('show')}
 function closeSettings(){$('set').classList.remove('show')}
 $('gearBtn').onclick=openSettings;$('setX').onclick=closeSettings;$('set').onclick=e=>{if(e.target.id==='set')closeSettings()};
 $('setTH').onclick=e=>{const b=e.target.closest('button');if(!b)return;TH=b.dataset.v;try{localStorage.setItem('th',TH)}catch(_){}applyTheme();setOpts()};
@@ -952,6 +992,112 @@ function pgGo(p,anim){
    if(e.key==='ArrowRight'||e.key==='PageUp'){e.preventDefault();if(!pgBusy)pgTurn(-1,1)}});
 }
 window.__pg=()=>({PM,TH,pgCur,center:pageAtCenter(),light:document.documentElement.classList.contains('light')});
+
+/* ---------- Tajweed colours: the coloured mushaf font, and a card for each word's rules ---------- */
+const TJ_RULES={
+ a:{n:'همزة الوصل',c:1,b:'',d:'همزة تُنطق عند البدء بالكلمة، وتسقط عند وصلها بما قبلها.',x:'إذا وصلتَ الكلمة بما قبلها فلا تنطقها. وإذا بدأت بها: تُفتح مع «ال»، وتُضمّ إذا كان الحرف الثالث من الفعل مضموماً مثل «ٱدۡعُ»، وتُكسر في غير ذلك مثل «ٱهۡدِنَا».'},
+ b:{n:'اللام الشمسية',c:1,b:'',d:'لام «ال» تُكتب ولا تُنطق، وتُدغم في الحرف الشمسي بعدها فيُشدَّد.',x:'الحروف الشمسية أربعة عشر:',l:'ت ث د ذ ر ز س ش ص ض ط ظ ل ن'},
+ c:{n:'حرف لا يُنطق',c:1,b:'',d:'حرف مكتوب في الرسم العثماني لا يُلفظ.',x:'مثل الألف بعد واو الجماعة في «قَالُوا۟»، أو حرف يُدغم في الذي بعده فيذهب صوته. يُقرأ الحرف التالي مباشرة.'},
+ d:{n:'المد الطبيعي',c:5,b:'حركتان',d:'حرف مد (ا، و، ي) ليس بعده همز ولا سكون.',x:'يُمدّ بمقدار حركتين، أي زمن قبض الإصبع وبسطه مرتين تقريباً. لا يزيد ولا ينقص، ولا تقوم ذات الحرف إلا به.'},
+ e:{n:'المد الجائز',c:4,b:'٢ أو ٤ أو ٦',d:'مد عارض للسكون: بعد حرف المد حرفٌ سُكّن لأجل الوقف.',x:'عند الوقف على الكلمة يجوز مدّه حركتين أو أربعاً أو ستاً، مثل «ٱلرَّحِيمِ ⟵ ٱلرَّحِيمْ». ومثله مد اللين في «خَوۡفٍ» و«ٱلۡبَيۡتِ» عند الوقف. فإن وصلتَ لم يُمد إلا طبيعياً.'},
+ f:{n:'المد المتصل',c:9,b:'٤ أو ٥ حركات',d:'حرف مد بعده همزة في الكلمة نفسها.',x:'يُمدّ وجوباً أربع أو خمس حركات في رواية حفص، مثل «جَآءَ» و«ٱلسَّمَآءِ» و«سُوٓءَ». ويُمدّ ستاً إذا وقفتَ على الهمزة.'},
+ g:{n:'المد المنفصل',c:9,b:'٤ أو ٥ حركات',d:'حرف مد في آخر كلمة، والهمزة في أول الكلمة التي بعدها.',x:'يُمدّ أربع أو خمس حركات في رواية حفص من طريق الشاطبية، مثل «بِمَآ أُنزِلَ» و«يَٰٓأَيُّهَا». فإن وقفتَ على الكلمة الأولى صار مداً طبيعياً.'},
+ h:{n:'المد اللازم',c:3,b:'٦ حركات',d:'بعد حرف المد سكونٌ أصلي ثابت وصلاً ووقفاً.',x:'يُمدّ ست حركات لزوماً عند جميع القرّاء، مثل «ٱلضَّآلِّينَ» و«ٱلۡحَآقَّةُ»، وفي فواتح السور مثل «الٓمٓ» و«صٓ».'},
+ i:{n:'الغنّة',c:6,b:'حركتان',d:'النون أو الميم المشدّدتان.',x:'صوت رخيم يخرج من الخيشوم (الأنف) مقداره حركتان، مثل «إِنَّ» و«ثُمَّ». الغنّة صفة لازمة للنون والميم، وتكون أكمل ما تكون في المشدّد.'},
+ j:{n:'الإخفاء',c:6,b:'غنّة حركتين',d:'النون الساكنة أو التنوين قبل أحد حروف الإخفاء.',x:'تُنطق النون بحالة بين الإظهار والإدغام، بلا تشديد، مع غنّة حركتين، ويتهيّأ اللسان لمخرج الحرف التالي، مثل «مِن قَبۡلُ» و«أَنفُسَهُمۡ». حروفه خمسة عشر:',l:'ص ذ ث ك ج ش ق س د ط ز ف ت ض ظ'},
+ k:{n:'الإخفاء الشفوي',c:6,b:'غنّة حركتين',d:'ميم ساكنة بعدها باء.',x:'تُخفى الميم عند الباء مع غنّة حركتين، والشفتان تنطبقان بلطف دون ضغط، مثل «تَرۡمِيهِم بِحِجَارَةٍ».'},
+ l:{n:'الإدغام بغنّة',c:6,b:'غنّة حركتين',d:'النون الساكنة أو التنوين قبل أحد حروف «ينمو».',x:'تُدغم النون في الحرف التالي فيصيران حرفاً واحداً مشدّداً مع غنّة حركتين، مثل «مَن يَقُولُ» و«مِن وَالٍ». ولا يكون إلا بين كلمتين؛ فإن اجتمعا في كلمة واحدة مثل «دُنۡيَا» أُظهرت.',l:'ي ن م و'},
+ m:{n:'الإدغام بلا غنّة',c:1,b:'',d:'النون الساكنة أو التنوين قبل اللام أو الراء.',x:'تُدغم النون إدغاماً كاملاً بلا غنّة، فيُنطق الحرف التالي مشدّداً مباشرة، مثل «مِن لَّدُنۡهُ» و«مِن رَّبِّهِمۡ». النون المكتوبة لا تُنطق.'},
+ n:{n:'إدغام المثلين الصغير',c:6,b:'غنّة حركتين',d:'ميم ساكنة بعدها ميم.',x:'تُدغم الميم الأولى في الثانية فتصيران ميماً واحدة مشدّدة مع غنّة حركتين، مثل «لَهُم مَّا يَشَآءُونَ».'},
+ o:{n:'الإقلاب',c:6,b:'غنّة حركتين',d:'النون الساكنة أو التنوين قبل الباء.',x:'تُقلب النون ميماً مخفاة مع غنّة حركتين، وعلامتها ميم صغيرة فوق النون أو التنوين، مثل «مِنۢ بَعۡدِ» و«سَمِيعُۢ بَصِيرٌ».'},
+ p:{n:'القلقلة',c:8,b:'',d:'أحد حروف «قطب جد» ساكناً.',x:'يُنطق الحرف بنبرة واهتزاز خفيف في المخرج حتى يُسمع له صوت قوي، مثل «يَقۡطَعُونَ» و«ٱلۡفَلَقِ». وتكون أقوى إذا وقفتَ عليه في آخر الكلمة.',l:'ق ط ب ج د'},
+ q:{n:'إدغام المتجانسين',c:1,b:'',d:'حرفان من مخرج واحد، الأول ساكن.',x:'يُدغم الأول في الثاني فيُنطق الثاني مشدّداً، مثل «قَد تَّبَيَّنَ» و«إِذ ظَّلَمُوٓاْ» و«أَثۡقَلَت دَّعَوَا».'},
+ r:{n:'إدغام المتقاربين',c:1,b:'',d:'حرفان متقاربان في المخرج، الأول ساكن.',x:'يُدغم الأول في الثاني، مثل «أَلَمۡ نَخۡلُقكُّم» حيث تُدغم القاف في الكاف، و«قُل رَّبِّ».'},
+ T:{n:'التفخيم',c:7,b:'',d:'حروف تُنطق مفخّمة يمتلئ بها الفم.',x:'حروف الاستعلاء «خُصَّ ضَغۡطٍ قِظۡ» مفخّمة دائماً. والراء تُفخّم إذا كانت مفتوحة أو مضمومة، أو ساكنة بعد فتح أو ضم، مثل «رَبِّ» و«قُرۡءَان».',l:'خ ص ض غ ط ق ظ ر'}
+};
+const TJ_ORDER='hfgedijklnopbamqrTc';
+let TJ=false;try{TJ=localStorage.getItem('tj')==='1'}catch(e){}
+let tjState=false,tjData=null,tjFF=false;
+const pageFont=p=>{if(tjState)tjFonts();return tjState?`qcf4_${p},qcf${p}`:`qcf${p}`};
+function tjFonts(){if(tjFF||!PAGE[1])return;tjFF=true;
+  let css='',fam=[];for(let p=1;p<PAGE.length;p++)if(PAGE[p]){css+=`@font-face{font-family:qcf4_${p};src:url(fonts/qcf4/p${p}.woff2) format("woff2");font-display:swap}`;fam.push('qcf4_'+p)}
+  css+=`@font-palette-values --tjL{font-family:${fam.join(',')};base-palette:0;override-colors:0 #1d1b18,1 #a39d91,2 #aaa498,3 #a8102e,4 #e57a10,5 #b8890e,6 #16935a,7 #2a4fc7,8 #0b97cf,9 #d9362b,10 #16858c,11 #b7a274,12 #f3ead2,13 #1d1b18,14 #1d1b18,15 #a39d91}@font-palette-values --tjD{font-family:${fam.join(',')};base-palette:1;override-colors:0 #f2f2f2,1 #7c7872,2 #75716b,3 #ff5a72,4 #ffad4a,5 #e9c75e,6 #4fd68b,7 #86a3ff,8 #5ccfff,9 #ff7b5e,10 #2ca4ab,11 #8e8e93,12 #26262a,13 #f2f2f2,14 #f2f2f2,15 #7c7872}`;
+  css+='html.tjon .page{font-palette:--tjD}html.light.tjon .page{font-palette:--tjL}';
+  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+}
+// coloured only while reading: recitation, tests and the hidden text keep the plain font (their own colours mean right and wrong)
+function tjApply(){
+  const on=TJ&&!document.body.classList.contains('recite')&&!document.body.classList.contains('testing')&&!book.classList.contains('hide');
+  if(on===tjState)return;tjState=on;if(on){tjFonts();tjLoad()}
+  document.documentElement.classList.toggle('tjon',on);
+  drawn.forEach(p=>{const s=$('p'+p);if(s){s.style.fontFamily=pageFont(p);if(on)document.fonts.load(`20px qcf4_${p}`).catch(()=>{}).then(()=>{if(drawn.has(p))centreShort(s)})}});
+  if(!on)tjClose();
+}
+function tjLoad(){if(tjData)return;tjData='loading';fetch('data/tajweed.json').then(r=>r.json()).then(d=>{tjData=d}).catch(()=>{tjData=null})}
+new MutationObserver(tjApply).observe(document.body,{attributes:true,attributeFilter:['class']});
+new MutationObserver(tjApply).observe(book,{attributes:true,attributeFilter:['class']});
+// the rules in one word: from the data, plus the heavy letters (the font colours them blue)
+function tjRules(i){
+  const t=Array.isArray(tjData)?tjData[i]||'':'',set=new Set();
+  t.replace(/\{(\w)\|/g,(_,k)=>{set.add(k);return ''});
+  const u=E[i].u||'',heavy=/[خصضغطقظ]/.test(u)||/ر[\u064E\u064F\u064B\u064C]/.test(u)||/[\u064E\u064F]ر[\u0652\u06E1]/.test(u);
+  if(heavy)set.add('T');
+  return [...TJ_ORDER].filter(k=>set.has(k));
+}
+// the word with each rule's letters in its colour
+// heavy letters (and a heavy ra) in the tafkheem colour, with their marks
+function tjHeavy(str){return esc(str).replace(/([خصضغطقظ]|ر(?=[\u0651]?[\u064E\u064F\u064B\u064C]))([\u064B-\u0652\u0670\u06D6-\u06ED]*)/g,'<b style="color:var(--tj7)">$1$2</b>')}
+function tjWordHTML(i){
+  const t=Array.isArray(tjData)?tjData[i]:'';
+  if(!t)return tjHeavy(E[i].u||'');
+  let h='',k=0;const st=[];
+  for(const part of t.split(/(\{\w\||\})/)){
+    if(/^\{\w\|$/.test(part)){st.push(part[1]);h+=`<b style="color:var(--tj${TJ_RULES[part[1]].c})">`}
+    else if(part==='}'){st.pop();h+='</b>'}
+    else h+=st.length?esc(part):tjHeavy(part);
+  }
+  return h;
+}
+const TJ_CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+let tjSel=null;
+function tjOpen(i,el){
+  if(!Array.isArray(tjData)){tjLoad();return false}
+  const rs=tjRules(i);if(!rs.length)return false;
+  tjClear();tjSel=el;el.classList.add('tjsel');
+  $('tjW').innerHTML=tjWordHTML(i);
+  $('tjL').innerHTML=rs.map((k,n)=>{const r=TJ_RULES[k];
+    return `<div class="tjr${rs.length===1?' open':''}"><button style="color:var(--tj${r.c})" aria-expanded="${rs.length===1}"><i style="background:currentColor"></i><span style="color:var(--ink)">${r.n}</span>${r.b?`<em>${r.b}</em>`:''}${TJ_CHEV}</button>
+      <div class="tjd"><div><p class="def">${r.d}</p><p>${r.x}</p>${r.l?`<p class="lt">${r.l}</p>`:''}</div></div></div>`}).join('');
+  const pop=$('tjPop'),rc=el.getBoundingClientRect();
+  pop.style.top='';pop.style.bottom='';
+  // below the word when it is in the top half, above it otherwise
+  if(rc.top<innerHeight*0.45)pop.style.top=Math.min(rc.bottom+10,innerHeight-260)+'px';
+  else pop.style.bottom=Math.max(innerHeight-rc.top+10,12)+'px';
+  pop.classList.add('show');window.__pressAt=performance.now()-500;
+  return true;
+}
+function tjClear(){if(tjSel){tjSel.classList.remove('tjsel');tjSel=null}}
+function tjClose(){$('tjPop').classList.remove('show');tjClear()}
+$('tjX').onclick=e=>{e.stopPropagation();tjClose()};
+$('tjL').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('.tjr>button');if(!b)return;const r=b.parentNode,o=!r.classList.contains('open');r.classList.toggle('open',o);b.setAttribute('aria-expanded',o)});
+$('tjPop').addEventListener('click',e=>e.stopPropagation());
+// a tap on a word while the colours are on opens its card (capture: before the bar toggle and the ayah peek)
+book.addEventListener('click',e=>{
+  if(!tjState||pressFired)return;
+  if($('tjPop').classList.contains('show')){tjClose();e.stopPropagation();window.__pressAt=performance.now()-500;return}
+  if(performance.now()-(window.__pressAt||0)<300)return;
+  const w=e.target.closest('.w[id]');if(!w)return;
+  if(tjOpen(+w.id.slice(1),w))e.stopPropagation();
+},true);
+addEventListener('scroll',()=>{if($('tjPop').classList.contains('show'))tjClose()},{passive:true});
+function tjLegend(){
+  const items=[[3,'لازم ٦'],[9,'واجب ٤–٥'],[4,'جائز ٢–٤–٦'],[5,'طبيعي ٢'],[6,'غنّة وإخفاء'],[8,'قلقلة'],[7,'تفخيم'],[1,'لا يُنطق']];
+  $('tjLeg').innerHTML=items.map(([c,n])=>`<span><i style="background:var(--tj${c})"></i>${n}</span>`).join('');
+  $('setTJ').classList.toggle('on',TJ);$('tjLeg').style.display=TJ?'':'none';
+}
+$('setTJ').onclick=()=>{TJ=!TJ;try{localStorage.setItem('tj',TJ?'1':'0')}catch(_){}tjLegend();tjApply()};
+tjLegend();setTimeout(tjApply,0);
+window.__tj=()=>({TJ,tjState,data:Array.isArray(tjData)});
 /* ---------- Page scrubber ---------- */
 const SC=$('scrub'),SK=SC.querySelector('.knob'),SB=SC.querySelector('.bub');let scDrag=false,scT=null,scP=1,pageFirst=null;
 const frac=p=>(p-1)/603;
@@ -2083,7 +2229,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798461608';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798481742';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
