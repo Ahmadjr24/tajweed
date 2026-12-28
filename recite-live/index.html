@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous">
 <script>
 (()=>{try{const t=localStorage.getItem('th')||'dark',h=new Date().getHours(),L=t==='light'||(t==='auto'&&h>=6&&h<18);
-  if(L)document.documentElement.classList.add('light');if(localStorage.getItem('pm')==='book')document.documentElement.classList.add('paged')}catch(e){}})();
+  if(L)document.documentElement.classList.add('light');if(localStorage.getItem('pm')==='book')document.documentElement.classList.add('paged');if((localStorage.getItem('hd')||'kabir')!=='classic')document.documentElement.style.setProperty('--bx','.42')}catch(e){}})();
 </script>
 <script>
 // use every CPU core for the speech engine: a small service worker adds the needed headers; one reload the first time
@@ -363,6 +363,9 @@ body.imm.listening.recite #live,body.imm.listening.testing #live{opacity:1}
 .mk-nav button:disabled{opacity:.3}
 .ban{position:relative;height:1.92em}
 .ban svg{position:absolute;inset:.18em 0;width:100%;height:calc(100% - .36em)}
+.ban.hd{height:calc(1.92em + var(--bx,0) * 1em)}
+.ban.hd img{position:absolute;inset:.1em 0;width:100%;height:calc(100% - .2em);display:block;-webkit-user-drag:none;user-select:none;pointer-events:none}
+html:not(.light) .ban.hd img{filter:brightness(.88) saturate(.92)}
 .ban .nm{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:1.25em;direction:ltr;line-height:1}
 .bas{justify-content:center;gap:.1em}
 .pmark{height:1.2em;display:flex;align-items:center;gap:10px;color:#56565b;font:11px/1 system-ui,sans-serif;direction:ltr}
@@ -537,6 +540,13 @@ html.paged .book .page.pg-mv{will-change:transform;z-index:3}
 .set-opts button.on svg{color:var(--acc)}
 .set-note{color:var(--dim);font-size:12.5px;margin:-8px 2px 4px}
 .cgear svg{width:22px;height:22px}
+.set-hd{display:grid;gap:8px;margin-bottom:8px}
+.set-hd button{display:flex;flex-direction:column;gap:6px;padding:8px 8px 7px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--dim);font-size:12px;cursor:pointer}
+.set-hd button.on{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 10%,var(--card2))}
+.set-hd .pv{position:relative;height:34px;border-radius:4px;overflow:hidden}
+.set-hd .pv img,.set-hd .pv svg{position:absolute;inset:0;width:100%;height:100%}
+.set-hd .pv span{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:24px;direction:ltr;color:var(--ink)}
+.set-credit{color:var(--dim);font-size:11.5px;line-height:1.6;margin:0 2px 16px}
 .search::-webkit-search-cancel-button{filter:grayscale(1) brightness(1.4)}
 html.light .search::-webkit-search-cancel-button{filter:grayscale(1) brightness(.6)}
 
@@ -584,6 +594,9 @@ html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a
       <button data-v="scroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="2" width="12" height="8" rx="1.5"/><rect x="6" y="14" width="12" height="8" rx="1.5"/><path d="M21 8v8M19.5 14.5 21 16l1.5-1.5"/></svg><b>تمرير متواصل</b><small>الصفحات تحت بعض</small></button>
       <button data-v="book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6c-2-1.5-5-2-9-2v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/></svg><b>قلب الصفحات</b><small>صفحة صفحة متل المصحف</small></button>
     </div>
+    <div class="set-sec">عناوين السور</div>
+    <div class="set-hd" id="setHD"></div>
+    <p class="set-credit">زخارف العناوين من مصاحف مجمع الملك فهد لطباعة المصحف الشريف، عن مشروع quran-assets.</p>
     <div class="set-sec">التجويد</div>
     <button class="set-tog" id="setTJ"><span class="tjdots"><i style="background:var(--tj6)"></i><i style="background:var(--tj9)"></i><i style="background:var(--tj8)"></i><i style="background:var(--tj7)"></i></span><span><b>ألوان التجويد</b><small>المس أي كلمة ملوّنة لتعرف حكمها</small></span><span class="sw"></span></button>
     <div class="tjleg" id="tjLeg"></div>
@@ -685,11 +698,12 @@ function buildModel(D){
 }
 // each page's height in units of the text size, so placeholders are exactly as tall as the drawn page
 function pageUnits(p){const P=PAGE[p];let n=0;for(let l=1;l<=15;l++)if(P.lines.has(l))n++;return n*1.92+1.2+(P.juz?2.2:0)}
+function pageBans(p){let b=0;for(const [,it] of PAGE[p].lines)if(it[0].t==='ban')b++;return b}
 function buildBook(){
   let css='';for(let p=1;p<PAGE.length;p++)if(PAGE[p])css+=`@font-face{font-family:qcf${p};src:url(fonts/qcf/p${p}.woff2) format("woff2");font-display:block}`;
   const st=document.createElement('style');st.textContent=css;document.head.append(st);
   let html='';
-  for(let p=1;p<PAGE.length;p++)if(PAGE[p])html+=`<section class="page" id="p${p}" data-p="${p}" style="height:calc(var(--fs) * ${pageUnits(p).toFixed(2)})"></section>`;
+  for(let p=1;p<PAGE.length;p++)if(PAGE[p])html+=`<section class="page" id="p${p}" data-p="${p}" style="height:calc(var(--fs) * (${pageUnits(p).toFixed(2)} + ${pageBans(p)} * var(--bx,0)))"></section>`;
   book.innerHTML=html;
   const io=new IntersectionObserver(es=>{for(const e of es){const p=+e.target.dataset.p;if(e.isIntersecting)drawPage(p);else undrawPage(p)}},{rootMargin:'1600px 0px'});
   book.querySelectorAll('.page').forEach(s=>io.observe(s));
@@ -703,7 +717,7 @@ function pageHTML(p){
   if(P.juz)h+=`<div class="juzmark">الجزء ${AR_DIGITS(P.juz)}</div>`;
   for(let l=1;l<=15;l++){
     const it=P.lines.get(l);if(!it)continue;
-    if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');h+=`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">${n}surah</div></div>`;continue}
+    if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');h+=HD==='classic'?`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">${n}surah</div></div>`:`<div class="ban hd" id="b${it[0].c}" data-c="${it[0].c}"><img src="img/headers/${HD}.svg" alt="" draggable="false"><div class="nm">${n}surah</div></div>`;continue}
     if(it[0].t==='bas'){h+=`<div class="ln bas" style="font-family:qcf1">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
     h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${wcls(x.i)}" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="${acls(x.ai)}" id="a${x.ai}">${esc(x.g)}</span>`).join('')+'</div>';
   }
@@ -902,7 +916,7 @@ function setOpts(){
   $('setPM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===PM));
   $('setTH').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===TH));
 }
-function openSettings(){setOpts();tjLegend();$('set').classList.add('show')}
+function openSettings(){setOpts();tjLegend();hdOpts();$('set').classList.add('show')}
 function closeSettings(){$('set').classList.remove('show')}
 $('gearBtn').onclick=openSettings;$('setX').onclick=closeSettings;$('set').onclick=e=>{if(e.target.id==='set')closeSettings()};
 $('setTH').onclick=e=>{const b=e.target.closest('button');if(!b)return;TH=b.dataset.v;try{localStorage.setItem('th',TH)}catch(_){}applyTheme();setOpts()};
@@ -1098,6 +1112,22 @@ function tjLegend(){
 $('setTJ').onclick=()=>{TJ=!TJ;try{localStorage.setItem('tj',TJ?'1':'0')}catch(_){}tjLegend();tjApply()};
 tjLegend();setTimeout(tjApply,0);
 window.__tj=()=>({TJ,tjState,data:Array.isArray(tjData)});
+
+/* ---------- Surah headers: ornaments from King Fahd Complex mushafs (quran-assets), or the app's own ---------- */
+const HDS=[['kabir','مصحف المدينة — الكبير'],['mumtaza','مصحف المدينة — الممتاز'],['m1414','مصحف المدينة — ١٤١٤'],['adi','المصحف العادي'],['classic','بسيط — بلون الثيم']];
+let HD='kabir';try{HD=localStorage.getItem('hd')||'kabir'}catch(e){}
+if(!HDS.some(h=>h[0]===HD))HD='kabir';
+function hdOpts(){
+  $('setHD').innerHTML=HDS.map(([v,n])=>`<button data-v="${v}" class="${v===HD?'on':''}"><span class="pv">${v==='classic'?'<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#banner"/></svg>':`<img src="img/headers/${v}.svg" alt="">`}<span>001</span></span>${n}</button>`).join('');
+}
+$('setHD').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===HD)return;
+  HD=b.dataset.v;try{localStorage.setItem('hd',HD)}catch(_){}hdOpts();
+  const keep=pagedOn()?(pgCur||pageAtCenter()):null,anchor=keep?null:(()=>{const p=curPage||1,s=$('p'+p);return s?[p,s.getBoundingClientRect().top]:null})();
+  document.documentElement.style.setProperty('--bx',HD==='classic'?'0':'.42');
+  drawn.forEach(p=>{const s=$('p'+p);if(s){s.innerHTML=pageHTML(p);centreShort(s)}});
+  requestAnimationFrame(()=>{if(keep)pgJump(keep);else if(anchor){const s=$('p'+anchor[0]);if(s)scrollBy(0,s.getBoundingClientRect().top-anchor[1])}});
+};
+hdOpts();
 /* ---------- Page scrubber ---------- */
 const SC=$('scrub'),SK=SC.querySelector('.knob'),SB=SC.querySelector('.bub');let scDrag=false,scT=null,scP=1,pageFirst=null;
 const frac=p=>(p-1)/603;
@@ -2229,7 +2259,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798481742';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798484473';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();

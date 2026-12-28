@@ -1,0 +1,4 @@
+Surah header ornaments: from mushafs of the King Fahd Glorious Qur'an Printing Complex
+(Madinah Hafs large print, Madinah Hafs mumtaza, Madinah Hafs mumtaza 1414, Hafs "adi"),
+vectorised by quran-assets (https://github.com/quran-ws/quran-assets, quran.ws).
+The designs belong to the Complex, which permits all use except printing inside Saudi Arabia.
