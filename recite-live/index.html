@@ -511,7 +511,7 @@ html.paged{overflow:hidden;overscroll-behavior:none}
 html.paged .book{padding:0 8px;touch-action:none}
 html.paged .book .page,.pcl .page{height:var(--vh,100vh)!important;display:flex;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 30px) 0 calc(env(safe-area-inset-bottom) + 46px);overflow:hidden;position:relative;background:var(--bg);transition:padding .35s ease}
 html.paged body.recite .book .page{padding-bottom:calc(env(safe-area-inset-bottom) + 108px)}
-html.paged .page>.ln{flex:1 1 0;height:auto;min-height:1.5em;max-height:2.7em}
+html.paged .page>.ln{flex:1 1 0;height:auto;min-height:1.4em;max-height:2.9em}
 html.paged .page>.ban{flex:none;margin:.2em 0}
 html.paged .page>.bas{flex:1 1 0;height:auto;min-height:1.5em;max-height:2.4em}
 html.paged .juzmark,html.paged .pmark{display:none}
@@ -708,7 +708,7 @@ function fit(){
     // keep the same place on screen when the text size changes
     const cy=innerHeight/2,hit=document.body.classList.contains('reading')&&document.elementFromPoint(innerWidth/2,cy),sec=hit&&hit.closest&&hit.closest('.page');
     let fr=0;if(sec){const r=sec.getBoundingClientRect();fr=(cy-r.top)/Math.max(1,r.height)}
-    let fs=20*avail*0.95/full;if(pagedOn()){const s0=book.querySelector('.page');if(s0){const cs=getComputedStyle(s0),hh=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);fs=Math.min(fs,(hh-62)/29.5)}}
+    let fs=20*avail*0.95/full;if(pagedOn()){const s0=book.querySelector('.page');if(s0){const cs=getComputedStyle(s0),hh=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);fs=Math.min(fs,hh/23.5)}}
     document.documentElement.style.setProperty('--fs',Math.max(14,Math.min(46,fs)).toFixed(2)+'px');fitted=true;
     for(const p of drawn)centreShort($('p'+p));
     if(pagedOn()){if(sec)pgGo(+sec.dataset.p,false)}else if(sec){const r=sec.getBoundingClientRect();scrollBy(0,r.top+fr*r.height-cy)}
@@ -2083,7 +2083,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798460002';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798461608';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
