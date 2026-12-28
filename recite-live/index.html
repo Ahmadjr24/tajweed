@@ -367,7 +367,7 @@ body.imm.listening.recite #live,body.imm.listening.testing #live{opacity:1}
 .set-hd .pv{height:40px}
 .ban.hd img{position:absolute;inset:.1em 0;width:100%;height:calc(100% - .2em);display:block;-webkit-user-drag:none;user-select:none;pointer-events:none}
 html:not(.light) .ban.hd img{filter:brightness(.88) saturate(.92)}
-html:not(.light) .ban.hd-mono img{filter:none}
+html:not(.light) .ban.hd-mono img,html:not(.light) .ban.hd img[src*="-mono"]{filter:none}
 .ban .nm{position:absolute;inset:0;display:grid;place-items:center;font-family:"SurahNames";font-size:1.25em;direction:ltr;line-height:1}
 .bas{justify-content:center;gap:.1em}
 .pmark{height:1.2em;display:flex;align-items:center;gap:10px;color:#56565b;font:11px/1 system-ui,sans-serif;direction:ltr}
@@ -597,6 +597,7 @@ html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a
       <button data-v="book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6c-2-1.5-5-2-9-2v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/></svg><b>قلب الصفحات</b><small>صفحة صفحة متل المصحف</small></button>
     </div>
     <div class="set-sec">عناوين السور</div>
+    <button class="set-tog" id="setHM"><span class="tjdots"><i style="background:#111;box-shadow:inset 0 0 0 1.5px #bbb"></i><i style="background:#ddd"></i></span><span><b>عناوين أحادية اللون بالليل</b><small>أسود وفضي في الوضع الداكن، لأي زخرفة تختارها</small></span><span class="sw"></span></button>
     <div class="set-hd" id="setHD"></div>
     <p class="set-credit">زخارف العناوين من مصاحف مجمع الملك فهد لطباعة المصحف الشريف، عن مشروع quran-assets.</p>
     <div class="set-sec">التجويد</div>
@@ -719,7 +720,7 @@ function pageHTML(p){
   if(P.juz)h+=`<div class="juzmark">الجزء ${AR_DIGITS(P.juz)}</div>`;
   for(let l=1;l<=15;l++){
     const it=P.lines.get(l);if(!it)continue;
-    if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');h+=HD==='classic'?`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">${n}surah</div></div>`:`<div class="ban hd hd-${HD}" id="b${it[0].c}" data-c="${it[0].c}"><img src="${hdSrc(HD)}" alt="" draggable="false"><div class="nm">${n}surah</div></div>`;continue}
+    if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');h+=HD==='classic'?`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">${n}surah</div></div>`:`<div class="ban hd hd-${HD}" id="b${it[0].c}" data-c="${it[0].c}"><img src="${hdSrcNow(HD)}" alt="" draggable="false"><div class="nm">${n}surah</div></div>`;continue}
     if(it[0].t==='bas'){h+=`<div class="ln bas" style="font-family:qcf1">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
     h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${wcls(x.i)}" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="${acls(x.ai)}" id="a${x.ai}">${esc(x.g)}</span>`).join('')+'</div>';
   }
@@ -1122,19 +1123,26 @@ let HDsel='auto';try{HDsel=localStorage.getItem('hd')||'auto'}catch(e){}
 const HDX={teal:1,purple:1,red:1,mono:1,blue:1,green:1},HDB={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',classic:'0'},hdSrc=v=>`img/headers/${v}.${HDX[v]?'webp':'svg'}`,hdBx=v=>HDB[v]||'.42';
 const hdReal=v=>v==='auto'?(document.documentElement.classList.contains('light')?'kabir':'mono'):v;
 let HD=hdReal(HDsel);
+// at night every coloured header can use its black-and-silver copy
+let HM=true;try{HM=localStorage.getItem('hdm')!=='0'}catch(e){}
+const hdMonoOn=()=>HM&&!document.documentElement.classList.contains('light');
+const hdSrcNow=v=>hdMonoOn()&&v!=='mono'&&v!=='classic'?`img/headers/${v}-mono.webp`:hdSrc(v);
+var hdKey=HD+(hdMonoOn()?'m':'');
 if(!HDS.some(h=>h[0]===HDsel)){HDsel='auto';HD=hdReal('auto')}
 function hdOpts(){
-  $('setHD').innerHTML=HDS.map(([v,n])=>`<button data-v="${v}" class="${v===HDsel?'on':''}"><span class="pv">${hdReal(v)==='classic'?'<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#banner"/></svg>':`<img src="${hdSrc(hdReal(v))}" alt="">`}<span>001</span></span>${n}</button>`).join('');
+  $('setHD').innerHTML=HDS.map(([v,n])=>`<button data-v="${v}" class="${v===HDsel?'on':''}"><span class="pv">${hdReal(v)==='classic'?'<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#banner"/></svg>':`<img src="${hdSrcNow(hdReal(v))}" alt="">`}<span>001</span></span>${n}</button>`).join('');
 }
 $('setHD').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===HDsel)return;
   HDsel=b.dataset.v;try{localStorage.setItem('hd',HDsel)}catch(_){}hdOpts();hdUpdate()};
 // redraw the drawn pages when the header in use changes (a choice, or the theme switching while on auto)
-window.hdUpdate=function(){const r=hdReal(HDsel);if(r===HD)return;HD=r;
+window.hdUpdate=function(){const r=hdReal(HDsel),k=r+(hdMonoOn()?'m':'');if(r===HD&&k===hdKey)return;HD=r;hdKey=k;
   const keep=pagedOn()?(pgCur||pageAtCenter()):null,anchor=keep?null:(()=>{const p=curPage||1,s=$('p'+p);return s?[p,s.getBoundingClientRect().top]:null})();
   document.documentElement.style.setProperty('--bx',hdBx(HD));
   drawn.forEach(p=>{const s=$('p'+p);if(s){s.innerHTML=pageHTML(p);centreShort(s)}});
   requestAnimationFrame(()=>{if(keep)pgJump(keep);else if(anchor){const s=$('p'+anchor[0]);if(s)scrollBy(0,s.getBoundingClientRect().top-anchor[1])}});
 };
+$('setHM').onclick=()=>{HM=!HM;try{localStorage.setItem('hdm',HM?'1':'0')}catch(_){}$('setHM').classList.toggle('on',HM);hdOpts();hdUpdate()};
+$('setHM').classList.toggle('on',HM);
 hdOpts();
 /* ---------- Page scrubber ---------- */
 const SC=$('scrub'),SK=SC.querySelector('.knob'),SB=SC.querySelector('.bub');let scDrag=false,scT=null,scP=1,pageFirst=null;
@@ -2267,7 +2275,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798486359';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798491080';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
