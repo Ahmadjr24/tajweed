@@ -508,12 +508,23 @@ body.reading.imm:not(.curtain) .tabbar,body.recite:not(.curtain) .tabbar{transfo
 body.recite:not(.curtain) .dock{bottom:calc(12px + env(safe-area-inset-bottom))}
 /* ---------- book mode: one page per screen, swipe to turn ---------- */
 html.paged{overflow:hidden;overscroll-behavior:none}
-html.paged .book{padding:0 14px}
-html.paged .book .page{height:var(--vh,100vh)!important;display:flex;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 14px) 0 calc(env(safe-area-inset-bottom) + 96px);overflow:hidden;position:relative;background:var(--bg);will-change:transform}
-html.paged .book .pmark{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px)}
-html.paged body:not(.imm):not(.recite) .book .pmark{opacity:0}
-.pcl{position:fixed!important;inset:0;z-index:2;pointer-events:none;max-width:640px;margin:0 auto!important}
-.pcl .page{height:var(--vh,100vh)!important}
+html.paged .book{padding:0 8px;touch-action:none}
+html.paged .book .page,.pcl .page{height:var(--vh,100vh)!important;display:flex;flex-direction:column;justify-content:center;padding:calc(env(safe-area-inset-top) + 30px) 0 calc(env(safe-area-inset-bottom) + 46px);overflow:hidden;position:relative;background:var(--bg);transition:padding .35s ease}
+html.paged body.recite .book .page{padding-bottom:calc(env(safe-area-inset-bottom) + 108px)}
+html.paged .page>.ln{flex:1 1 0;height:auto;min-height:1.5em;max-height:2.7em}
+html.paged .page>.ban{flex:none;margin:.2em 0}
+html.paged .page>.bas{flex:1 1 0;height:auto;min-height:1.5em;max-height:2.4em}
+html.paged .juzmark,html.paged .pmark{display:none}
+.phd,.pft{display:none}
+html.paged .phd{display:flex;position:absolute;top:calc(env(safe-area-inset-top) + 8px);left:6px;right:6px;justify-content:space-between;font:500 12.5px/1 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--dim)}
+html.paged .pft{display:flex;position:absolute;bottom:calc(env(safe-area-inset-bottom) + 10px);left:0;right:0;direction:ltr;justify-content:flex-start}
+html.paged .pft.r{justify-content:flex-end}
+.pill{display:inline-flex;align-items:center;gap:9px;height:27px;padding:0 15px;border-radius:14px;background:var(--pillB);border:1.5px solid var(--pillS);box-shadow:inset 0 0 0 2px var(--pillB),inset 0 0 0 3px var(--pillS2);font:600 13px/1 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);direction:rtl;white-space:nowrap}
+.pill small{font-size:12px;font-weight:500;color:var(--dim)}
+:root{--pillB:#232325;--pillS:#6e6e73;--pillS2:#3a3a3e}
+html.light{--pillB:#f3e9d2;--pillS:#b7a274;--pillS2:#dccfa9}
+.pcl{position:fixed!important;top:0;bottom:0;left:0;right:0;z-index:2;pointer-events:none;max-width:640px;margin:0 auto!important;padding:0 8px!important;will-change:transform}
+html.paged .book .page.pg-mv{will-change:transform;z-index:3}
 /* ---------- settings ---------- */
 .set-sec{color:var(--dim);font-size:13px;font-weight:600;margin:6px 2px 8px}
 .set-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
@@ -647,6 +658,7 @@ function buildBook(){
   book.querySelectorAll('.page').forEach(s=>cur.observe(s));
 }
 const drawn=new Set();
+const PGRUB=[0,1,0,0,0,2,0,3,0,4,0,5,0,0,6,0,0,7,0,8,0,0,9,0,10,0,0,11,0,12,0,0,13,0,14,0,0,15,0,16,0,0,17,0,18,0,19,0,0,20,0,21,0,0,22,0,23,0,0,24,0,0,25,0,26,0,0,27,0,28,0,0,29,0,30,0,0,31,0,32,0,0,33,0,34,0,0,35,0,36,0,0,37,0,38,0,0,39,0,0,40,0,41,0,42,0,43,0,0,44,0,0,45,0,46,0,0,47,0,48,0,49,0,0,50,0,51,0,0,52,0,0,53,0,54,0,0,55,0,0,56,0,57,0,58,0,59,0,60,0,0,61,0,0,62,0,63,0,64,0,0,0,65,0,66,0,0,67,0,0,68,0,0,69,0,70,0,71,0,72,0,0,73,0,74,0,0,75,0,76,0,0,77,0,78,0,79,0,0,80,0,81,0,0,82,0,83,0,0,84,0,0,85,0,86,0,0,87,0,88,0,0,89,0,90,0,91,0,92,0,0,93,0,94,0,0,95,0,96,0,0,0,97,0,98,0,0,99,0,100,0,0,101,0,102,0,103,0,0,104,0,0,105,0,106,0,0,107,0,0,108,0,109,0,0,110,0,111,0,0,112,0,113,0,114,0,0,115,0,116,0,0,117,0,0,118,0,119,0,120,0,0,121,0,122,0,123,0,0,124,0,0,125,0,0,126,0,127,0,128,0,0,129,0,130,0,131,0,0,132,0,0,133,0,134,0,135,0,0,136,0,0,137,0,138,0,0,139,0,0,140,0,141,0,142,0,143,0,0,144,0,0,145,0,146,0,0,147,0,148,0,149,0,0,150,0,0,151,0,152,0,0,153,0,154,0,155,0,0,156,0,0,157,0,158,0,159,0,0,160,0,0,161,0,162,0,0,163,0,0,164,0,0,165,0,166,0,0,167,0,168,0,169,0,0,170,171,0,0,172,0,173,0,174,0,0,175,0,0,176,0,0,177,0,178,0,179,0,0,180,0,181,0,0,182,0,183,0,0,184,0,0,185,0,186,0,0,187,0,188,0,0,189,0,190,0,0,191,0,192,0,0,193,0,194,0,195,0,196,0,0,197,0,198,0,0,199,0,0,200,0,0,201,0,0,202,0,203,0,0,204,0,0,205,0,206,0,207,0,208,0,0,209,0,210,0,211,0,0,212,0,213,0,0,214,0,215,0,0,216,0,0,217,0,218,0,0,219,0,0,220,0,0,221,222,0,0,0,223,0,224,0,225,0,226,0,227,0,0,228,0,0,229,0,0,230,0,231,0,232,0,0,233,0,0,234,0,235,0,236,0,237,0,0,238,0,239,0,0,0,240,0,0,0,0];
 function pageHTML(p){
   const P=PAGE[p];let h='';
   if(P.juz)h+=`<div class="juzmark">الجزء ${AR_DIGITS(P.juz)}</div>`;
@@ -656,7 +668,15 @@ function pageHTML(p){
     if(it[0].t==='bas'){h+=`<div class="ln bas" style="font-family:qcf1">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
     h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${wcls(x.i)}" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="${acls(x.ai)}" id="a${x.ai}">${esc(x.g)}</span>`).join('')+'</div>';
   }
-  return h+`<div class="pmark">${AR_DIGITS(p)}</div>`;
+  return h+`<div class="pmark">${AR_DIGITS(p)}</div>`+pageChrome(p);
+}
+const RUBN=['الحزب','ربع الحزب','نصف الحزب','ثلاثة أرباع الحزب'];
+function pageChrome(p){
+  const w=pageFirstWord(p),e=w!=null?E[w]:null;if(!e)return '';
+  // the surah that is read on this page: the one whose banner is here, else the first word's
+  let c=e.c;const P=PAGE[p];for(const [,it] of P.lines)if(it[0].t==='ban'){c=it[0].c;break}
+  const r=PGRUB[p],lab=r?`<small>${RUBN[(r-1)%4]} ${AR_DIGITS(Math.ceil(r/4))}</small>`:'';
+  return `<div class="phd"><span>سورة ${esc(NAMES_AR[c])}</span><span>الجزء ${AR_DIGITS(e.jz)}</span></div><div class="pft ${p%2?'r':''}"><span class="pill">${AR_DIGITS(p)}${lab}</span></div>`;
 }
 function drawPage(p){
   if(drawn.has(p))return;drawn.add(p);
@@ -688,7 +708,7 @@ function fit(){
     // keep the same place on screen when the text size changes
     const cy=innerHeight/2,hit=document.body.classList.contains('reading')&&document.elementFromPoint(innerWidth/2,cy),sec=hit&&hit.closest&&hit.closest('.page');
     let fr=0;if(sec){const r=sec.getBoundingClientRect();fr=(cy-r.top)/Math.max(1,r.height)}
-    let fs=20*avail*0.95/full;if(pagedOn()){const s0=book.querySelector('.page');if(s0){const cs=getComputedStyle(s0),hh=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);fs=Math.min(fs,hh/31.2)}}
+    let fs=20*avail*0.95/full;if(pagedOn()){const s0=book.querySelector('.page');if(s0){const cs=getComputedStyle(s0),hh=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);fs=Math.min(fs,(hh-62)/29.5)}}
     document.documentElement.style.setProperty('--fs',Math.max(14,Math.min(46,fs)).toFixed(2)+'px');fitted=true;
     for(const p of drawn)centreShort($('p'+p));
     if(pagedOn()){if(sec)pgGo(+sec.dataset.p,false)}else if(sec){const r=sec.getBoundingClientRect();scrollBy(0,r.top+fr*r.height-cy)}
@@ -852,49 +872,84 @@ $('setPM').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===P
   document.documentElement.classList.toggle('paged',pagedOn());setOpts();pgCur=0;
   fit().then(()=>{const s=$('p'+p);if(!s)return;if(pagedOn())pgGo(p,false);else{s.scrollIntoView({block:'start'});scrollBy(0,-64)}});
 };
-// book mode: the page in the middle of the screen; turning moves one whole screen with a slide
+// book mode: one page per screen, laid side by side like a carousel (next page on the left, as in an Arabic mushaf)
 let pgCur=0,pgBusy=false;
 function pageAtCenter(){
   const secs=book.children,y=scrollY+innerHeight/2;let lo=0,hi=secs.length-1;
   while(lo<hi){const m=(lo+hi+1)>>1;if(secs[m].offsetTop<=y)lo=m;else hi=m-1}
   return secs[lo]?+secs[lo].dataset.p:1;
 }
-function pgGo(p,anim,off){
-  p=Math.max(1,Math.min(604,p));const s=$('p'+p);if(!s)return;
-  const old=pgCur&&pgCur!==p?$('p'+pgCur):null,d=p>pgCur?1:-1,W=innerWidth;
-  let wrap=null;
-  if(anim&&old&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-    wrap=document.createElement('div');wrap.className=book.className+' pcl';
-    const cl=old.cloneNode(true);cl.removeAttribute('id');cl.style.transform='';cl.style.transition='';
-    cl.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));wrap.appendChild(cl);
-    wrap.style.transform=`translateX(${off||0}px)`;document.body.appendChild(wrap);
-  }
-  if(old){old.style.transform='';old.style.transition=''}
-  drawPage(p);pgCur=p;scrollTo(0,s.offsetTop);
-  if(wrap){
-    s.style.transition='none';s.style.transform=`translateX(${-d*W}px)`;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{const tr='transform .36s cubic-bezier(.25,.8,.25,1)';
-      s.style.transition=tr;wrap.style.transition=tr;s.style.transform='translateX(0)';wrap.style.transform=`translateX(${d*W}px)`}));
-    setTimeout(()=>{wrap.remove();s.style.transition='';s.style.transform=''},430);
-  }
+// a copy of page p, drawn on top of the screen, so it can sit beside the page being moved
+function pgGhost(p){
+  drawPage(p);const src=$('p'+p);if(!src)return null;
+  const wrap=document.createElement('div');wrap.className=book.className+' pcl';
+  const cl=src.cloneNode(true);cl.removeAttribute('id');cl.style.transform='';
+  cl.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));wrap.appendChild(cl);document.body.appendChild(wrap);
+  return wrap;
+}
+function pgJump(p){p=Math.max(1,Math.min(604,p));const s=$('p'+p);if(!s)return;drawPage(p);pgCur=p;scrollTo(0,s.offsetTop)}
+// drag state: the real current page moves with the finger; a ghost of the neighbour follows beside it
+const PG={on:false,dir:0,ghost:null,x:0,anim:null};window.__PG=PG;
+function pgSet(x){
+  const cur=$('p'+pgCur),W=innerWidth;PG.x=x;
+  const d=x>0?1:x<0?-1:0;
+  if(d!==PG.dir){if(PG.ghost){PG.ghost.remove();PG.ghost=null}PG.dir=d;
+    const t=pgCur+d;if(d&&t>=1&&t<=604)PG.ghost=pgGhost(t)}
+  if(cur){cur.classList.add('pg-mv');cur.style.transform=`translate3d(${x}px,0,0)`}
+  if(PG.ghost)PG.ghost.style.transform=`translate3d(${x-PG.dir*W}px,0,0)`;
+}
+function pgClean(){const cur=$('p'+pgCur);if(cur){cur.classList.remove('pg-mv');cur.style.transform='';cur.style.transition=''}
+  if(PG.ghost){PG.ghost.remove();PG.ghost=null}PG.dir=0;PG.x=0}
+// glide to x (0 = stay, ±W = turn), then land on the new page in the same frame
+function pgGlide(to,v,done){
+  const from=PG.x,dist=Math.abs(to-from),W=innerWidth;
+  if(PG.anim)cancelAnimationFrame(PG.anim);
+  // duration from the finger speed: a flick finishes fast, a slow drag eases in
+  const sp=Math.max(Math.abs(v||0),0.0001),T=dist<1?0:Math.max(170,Math.min(420,dist/sp*1.6,dist/W*520+120));
+  const t0=performance.now(),ease=t=>1-Math.pow(1-t,3);
+  pgBusy=true;
+  const step=now=>{const k=T?Math.min(1,(now-t0)/T):1;pgSet(from+(to-from)*ease(k));
+    if(k<1){PG.anim=requestAnimationFrame(step);return}
+    PG.anim=null;pgBusy=false;done&&done()};
+  PG.anim=requestAnimationFrame(step);
+}
+function pgTurn(d,v){
+  const t=pgCur+d,W=innerWidth;
+  if(t<1||t>604){pgGlide(0,v,pgClean);return}
+  if(PG.dir!==d)pgSet(d*0.001);
+  pgGlide(d*W,v,()=>{const g=PG.ghost;PG.ghost=null;pgClean();pgJump(t);if(g)requestAnimationFrame(()=>g.remove())});
+}
+function pgGo(p,anim){
+  p=Math.max(1,Math.min(604,p));
+  if(anim&&pgCur&&Math.abs(p-pgCur)===1&&!matchMedia('(prefers-reduced-motion:reduce)').matches){if(!pgBusy)pgTurn(p-pgCur,0.9);return}
+  if(PG.anim){cancelAnimationFrame(PG.anim);PG.anim=null;pgBusy=false}pgClean();pgJump(p);
 }
 // anything else that scrolls (search, scrubber, opening a surah, the reciter moving on) lands on a whole page
-{let t;addEventListener('scroll',()=>{if(!pagedOn()||!document.body.classList.contains('reading'))return;clearTimeout(t);
-  t=setTimeout(()=>{const p=pageAtCenter(),s=$('p'+p);if(!s)return;
-    if(p!==pgCur||Math.abs(scrollY-s.offsetTop)>1)pgGo(p,!!pgCur&&Math.abs(p-pgCur)===1&&!scDrag)},90)},{passive:true});}
-// swipe: to the right is the next page (like turning an Arabic mushaf), up/down works too
-{let sx=0,sy=0,on=false,dx=0;
- book.addEventListener('touchstart',e=>{on=pagedOn()&&e.touches.length===1;if(!on)return;const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;if(!pgCur)pgCur=pageAtCenter()},{passive:true});
- book.addEventListener('touchmove',e=>{if(!pagedOn())return;if(e.cancelable)e.preventDefault();if(!on)return;const t=e.touches[0];dx=t.clientX-sx;
-   const s=$('p'+pgCur);if(s&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(t.clientY-sy)){s.style.transition='none';s.style.transform=`translateX(${dx*.4}px)`}},{passive:false});
- book.addEventListener('touchend',e=>{if(!on)return;on=false;const t=e.changedTouches[0],ddx=t.clientX-sx,ddy=t.clientY-sy;
-   const go=Math.abs(ddx)>45&&Math.abs(ddx)>Math.abs(ddy)?(ddx>0?1:-1):Math.abs(ddy)>70&&Math.abs(ddy)>Math.abs(ddx)*1.3?(ddy<0?1:-1):0;
-   const s=$('p'+pgCur);
-   if(go&&!(pgCur+go<1||pgCur+go>604)){window.__pressAt=performance.now()-450;pgGo(pgCur+go,true,Math.abs(ddx)>Math.abs(ddy)?ddx*.4:0)}
-   else if(s){s.style.transition='transform .25s ease';s.style.transform='';setTimeout(()=>{s.style.transition=''},260)}},{passive:true});
+{let t;addEventListener('scroll',()=>{if(!pagedOn()||!document.body.classList.contains('reading')||pgBusy||PG.on)return;clearTimeout(t);
+  t=setTimeout(()=>{if(pgBusy||PG.on)return;const p=pageAtCenter(),s=$('p'+p);if(!s)return;
+    if(p!==pgCur||Math.abs(scrollY-s.offsetTop)>1){const prev=pgCur;pgJump(p)}},90)},{passive:true});}
+// the finger: 1:1 tracking, rubber band at the ends, velocity decides on release
+{let sx=0,sy=0,lock=0,hist=[];
+ book.addEventListener('touchstart',e=>{if(!pagedOn()||e.touches.length!==1){PG.on=false;return}
+   if(PG.anim){cancelAnimationFrame(PG.anim);PG.anim=null;pgBusy=false}
+   if(!pgCur)pgCur=pageAtCenter();
+   const t=e.touches[0];sx=t.clientX-PG.x;sy=t.clientY;lock=0;hist=[[performance.now(),t.clientX]];PG.on=true},{passive:true});
+ book.addEventListener('touchmove',e=>{if(!pagedOn())return;if(e.cancelable)e.preventDefault();if(!PG.on)return;
+   const t=e.touches[0];let dx=t.clientX-sx;const dy=t.clientY-sy;
+   if(!lock){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;lock=Math.abs(dx)>=Math.abs(dy)?1:2}
+   if(lock!==1)return;
+   if((pgCur===1&&dx<0)||(pgCur===604&&dx>0))dx*=0.3;
+   pgSet(dx);hist.push([performance.now(),t.clientX]);if(hist.length>6)hist.shift()},{passive:false});
+ const end=e=>{if(!PG.on)return;PG.on=false;if(lock!==1){if(PG.x)pgGlide(0,0,pgClean);return}
+   const n=hist.length,a=hist[Math.max(0,n-4)],z=hist[n-1],v=z&&a&&z[0]>a[0]?(z[1]-a[1])/(z[0]-a[0]):0,W=innerWidth;
+   window.__pressAt=performance.now()-450;window.__lastEnd=[v,PG.x,hist.length];
+   let d=0;if(Math.abs(v)>0.35)d=v>0?1:-1;else if(Math.abs(PG.x)>W*0.28)d=PG.x>0?1:-1;
+   if(d&&d===Math.sign(PG.x||d))pgTurn(d,v);else pgGlide(0,v,pgClean)};
+ book.addEventListener('touchend',end,{passive:true});book.addEventListener('touchcancel',end,{passive:true});
  addEventListener('keydown',e=>{if(!pagedOn()||!document.body.classList.contains('reading')||document.body.classList.contains('curtain'))return;
-   if(e.key==='ArrowLeft'||e.key==='PageDown'){e.preventDefault();pgGo((pgCur||pageAtCenter())+1,true)}
-   if(e.key==='ArrowRight'||e.key==='PageUp'){e.preventDefault();pgGo((pgCur||pageAtCenter())-1,true)}});
+   if(!pgCur)pgCur=pageAtCenter();
+   if(e.key==='ArrowLeft'||e.key==='PageDown'){e.preventDefault();if(!pgBusy)pgTurn(1,1)}
+   if(e.key==='ArrowRight'||e.key==='PageUp'){e.preventDefault();if(!pgBusy)pgTurn(-1,1)}});
 }
 window.__pg=()=>({PM,TH,pgCur,center:pageAtCenter(),light:document.documentElement.classList.contains('light')});
 /* ---------- Page scrubber ---------- */
@@ -2028,7 +2083,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798459431';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798460002';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
