@@ -365,10 +365,10 @@ body.imm.listening.recite #live,body.imm.listening.testing #live{opacity:1}
 .ban svg{position:absolute;inset:.18em 0;width:100%;height:calc(100% - .36em)}
 .ban.hd{height:calc(1.92em + var(--bx,0) * 1em)}
 .set-hd .pv{height:40px}
-.num.am{display:inline-grid;place-items:center;width:1.48em;height:1.62em;vertical-align:-.5em;margin:0 -.3em;position:relative}
-.ln>.num.am:first-child{transform:translateX(-.24em)}.ln>.num.am:last-child{transform:translateX(.24em)}
+.num.am{display:inline-grid;place-items:center;width:1.2em;height:1.42em;vertical-align:-.42em;margin:0 .05em;position:relative}
+
 .num.am img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
-.num.am i{position:relative;font:normal 700 .55em/1 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);font-style:normal;margin-top:.12em}
+.num.am i{position:relative;font:normal 700 .5em/1 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);font-style:normal;margin-top:.12em}
 .num.am i.d3{font-size:.4em}
 html:not(.light) .num.am img:not([src*="-mono"]){filter:brightness(.9)}
 .set-am{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:16px}
@@ -1443,6 +1443,13 @@ if(!localStorage.getItem('wbook')){try{const H0=JSON.parse(localStorage.getItem(
 let sess=null,HIST=[];try{HIST=JSON.parse(localStorage.getItem('hist')||'[]')}catch(e){}
 function saveHist(){try{localStorage.setItem('hist',JSON.stringify(HIST))}catch(e){}}
 function savePos(){if(T&&T.on)return;try{localStorage.setItem('lastPos',String(pos))}catch(e){}}
+// where the reader is looking (not only where reciting stopped): kept while scrolling or turning pages, restored on the next visit
+function readSpot(){if(pagedOn()&&pgCur){const w=pageFirstWord(pgCur);return w!=null?w:null}const w=firstVisibleWord();return w!=null&&E[w]?w:null}
+function saveRead(){if(!readerOpened||(T&&T.on)||document.body.classList.contains('curtain'))return;const w=readSpot();if(w!=null)try{localStorage.setItem('lastRead',String(w))}catch(e){}}
+{let t;addEventListener('scroll',()=>{clearTimeout(t);t=setTimeout(saveRead,700)},{passive:true});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRead()});addEventListener('pagehide',saveRead);}
+function lastSpot(){let r=null,p=null;try{r=localStorage.getItem('lastRead');p=localStorage.getItem('lastPos')}catch(e){}
+  return r!=null&&E[+r]?+r:p!=null&&E[+p]?+p:null}
 $('restart').onclick=()=>{if(cur!=null)openAt(surahStart[cur])};
 
 /* ---------- Home ---------- */
@@ -1735,7 +1742,7 @@ function renderHome(){
   }
   $('grid').innerHTML=html||'<p class="empty">لا توجد نتائج</p>';
   $('grid').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>openJuz(+b.dataset.j));
-  let last=null;try{last=localStorage.getItem('lastPos')}catch(e){}
+  const last=lastSpot();
   const c=$('cont');
   if(readerOpened&&E[Math.min(pos,N-1)]){const pg=curPage||E[Math.min(pos,N-1)].page,w0=pageFirstWord(pg),e=E[w0!=null?w0:Math.min(pos,N-1)];c.href='#read';$('contT').textContent=`رجوع للمصحف · سورة ${NAMES_AR[e.c]}`;$('contS').textContent=`صفحة ${AR_DIGITS(pg)} · الجزء ${AR_DIGITS(e.jz)}`;c.classList.add('show')}
   else if(last!=null&&E[+last]){const e=E[+last];c.href='#at-'+last;$('contT').textContent=`تابع: سورة ${NAMES_AR[e.c]}`;$('contS').textContent=`الآية ${AR_DIGITS(e.v)} · الجزء ${AR_DIGITS(e.jz)} · صفحة ${AR_DIGITS(e.page)}`;c.classList.add('show')}else c.classList.remove('show');
@@ -1761,10 +1768,11 @@ function setNavTab(t){
 }
 addEventListener('resize',()=>{const a=document.querySelector('.tabbar a.on');if(a)setNavTab(a.dataset.tab)});
 function openLast(){
-  let lp=null;try{lp=localStorage.getItem('lastPos')}catch(e){}
-  const i=lp!=null&&E[+lp]?+lp:surahStart[1];
+  const ls=lastSpot(),i=ls!=null?ls:surahStart[1];
   document.body.classList.add('reading','opened');document.body.classList.remove('recite');setHidden(hidden);setImm(true);
-  openAt(i);if(!fitted)fit();micBtn.disabled=!ready;readerOpened=true;
+  openAt(i);const f=fitted?Promise.resolve():fit();micBtn.disabled=!ready;readerOpened=true;
+  // land with that word where it was: at the top of the reading area, as it was left
+  if(ls!=null&&!pagedOn())Promise.resolve(f).then(()=>requestAnimationFrame(()=>{const el=$('w'+i);if(el){const y=Math.max(90,innerHeight*0.12);scrollBy(0,el.getBoundingClientRect().top-y+2)}}));
 }
 function route(){
   const h=location.hash;let i=null;
@@ -2351,7 +2359,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798523017';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798524452';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
