@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous">
 <script>
 (()=>{try{const t=localStorage.getItem('th')||'dark',h=new Date().getHours(),L=t==='light'||(t==='auto'&&h>=6&&h<18);
-  if(L)document.documentElement.classList.add('light');if(localStorage.getItem('pm')==='book')document.documentElement.classList.add('paged');{let h=localStorage.getItem('hd')||'auto';if(h==='auto')h=L?'kabir':'mono';const B={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',classic:'0'};document.documentElement.style.setProperty('--bx',B[h]||'.42')}}catch(e){}})();
+  if(L)document.documentElement.classList.add('light');if(localStorage.getItem('pm')==='book')document.documentElement.classList.add('paged');{let h=localStorage.getItem('hd')||'auto';if(h==='auto')h=L?'kabir':'mono';const B={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',green2:'.08',pastel:'0',cream:'0',classic:'0'};document.documentElement.style.setProperty('--bx',B[h]||'.42')}}catch(e){}})();
 </script>
 <script>
 // use every CPU core for the speech engine: a small service worker adds the needed headers; one reload the first time
@@ -365,6 +365,20 @@ body.imm.listening.recite #live,body.imm.listening.testing #live{opacity:1}
 .ban svg{position:absolute;inset:.18em 0;width:100%;height:calc(100% - .36em)}
 .ban.hd{height:calc(1.92em + var(--bx,0) * 1em)}
 .set-hd .pv{height:40px}
+.num.am{display:inline-grid;place-items:center;width:1.48em;height:1.62em;vertical-align:-.5em;margin:0 -.3em;position:relative}
+.ln>.num.am:first-child{transform:translateX(-.24em)}.ln>.num.am:last-child{transform:translateX(.24em)}
+.num.am img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.num.am i{position:relative;font:normal 700 .55em/1 "IBM Plex Sans Arabic",system-ui,sans-serif;color:var(--ink);font-style:normal;margin-top:.12em}
+.num.am i.d3{font-size:.4em}
+html:not(.light) .num.am img:not([src*="-mono"]){filter:brightness(.9)}
+.set-am{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-bottom:16px}
+.set-am button{aspect-ratio:1;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);display:grid;place-items:center;padding:4px;cursor:pointer;color:var(--ink)}
+.set-am button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card2))}
+.set-am button b{font-family:"Hafs";font-size:24px;font-weight:400;line-height:1}
+.set-am button small{font-size:10px;color:var(--dim)}
+.set-am .pa{position:relative;width:86%;height:86%;display:grid;place-items:center}
+.set-am .pa img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.set-am .pa i{position:relative;font:700 13px/1 "IBM Plex Sans Arabic",system-ui,sans-serif;font-style:normal}
 .ban.hd img{position:absolute;inset:.1em 0;width:100%;height:calc(100% - .2em);display:block;-webkit-user-drag:none;user-select:none;pointer-events:none}
 html:not(.light) .ban.hd img{filter:brightness(.88) saturate(.92)}
 html:not(.light) .ban.hd-mono img,html:not(.light) .ban.hd img[src*="-mono"]{filter:none}
@@ -599,8 +613,10 @@ html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a
     </div>
     <div class="set-sec">التسميع</div>
     <button class="set-tog" id="setLV"><span class="tjdots"><i style="background:var(--acc);height:8px;margin-top:6px"></i><i style="background:var(--acc);height:14px;margin-top:3px"></i><i style="background:var(--acc);height:20px"></i></span><span><b>صوت منخفض / همس</b><small>يسمعك وأنت تقرأ بصوت خافت أو تهمس</small></span><span class="sw"></span></button>
+    <div class="set-sec">علامة رقم الآية</div>
+    <div class="set-am" id="setAM"></div>
     <div class="set-sec">عناوين السور</div>
-    <button class="set-tog" id="setHM"><span class="tjdots"><i style="background:#111;box-shadow:inset 0 0 0 1.5px #bbb"></i><i style="background:#ddd"></i></span><span><b>عناوين أحادية اللون بالليل</b><small>أسود وفضي في الوضع الداكن، لأي زخرفة تختارها</small></span><span class="sw"></span></button>
+    <button class="set-tog" id="setHM"><span class="tjdots"><i style="background:#111;box-shadow:inset 0 0 0 1.5px #bbb"></i><i style="background:#ddd"></i></span><span><b>زخارف أحادية اللون بالليل</b><small>العناوين وعلامات الآيات بالأسود والفضي في الوضع الداكن</small></span><span class="sw"></span></button>
     <div class="set-hd" id="setHD"></div>
     <p class="set-credit">زخارف العناوين من مصاحف مجمع الملك فهد لطباعة المصحف الشريف، عن مشروع quran-assets.</p>
     <div class="set-sec">التجويد</div>
@@ -721,6 +737,11 @@ function buildBook(){
 }
 const drawn=new Set();
 const PGRUB=[0,1,0,0,0,2,0,3,0,4,0,5,0,0,6,0,0,7,0,8,0,0,9,0,10,0,0,11,0,12,0,0,13,0,14,0,0,15,0,16,0,0,17,0,18,0,19,0,0,20,0,21,0,0,22,0,23,0,0,24,0,0,25,0,26,0,0,27,0,28,0,0,29,0,30,0,0,31,0,32,0,0,33,0,34,0,0,35,0,36,0,0,37,0,38,0,0,39,0,0,40,0,41,0,42,0,43,0,0,44,0,0,45,0,46,0,0,47,0,48,0,49,0,0,50,0,51,0,0,52,0,0,53,0,54,0,0,55,0,0,56,0,57,0,58,0,59,0,60,0,0,61,0,0,62,0,63,0,64,0,0,0,65,0,66,0,0,67,0,0,68,0,0,69,0,70,0,71,0,72,0,0,73,0,74,0,0,75,0,76,0,0,77,0,78,0,79,0,0,80,0,81,0,0,82,0,83,0,0,84,0,0,85,0,86,0,0,87,0,88,0,0,89,0,90,0,91,0,92,0,0,93,0,94,0,0,95,0,96,0,0,0,97,0,98,0,0,99,0,100,0,0,101,0,102,0,103,0,0,104,0,0,105,0,106,0,0,107,0,0,108,0,109,0,0,110,0,111,0,0,112,0,113,0,114,0,0,115,0,116,0,0,117,0,0,118,0,119,0,120,0,0,121,0,122,0,123,0,0,124,0,0,125,0,0,126,0,127,0,128,0,0,129,0,130,0,131,0,0,132,0,0,133,0,134,0,135,0,0,136,0,0,137,0,138,0,0,139,0,0,140,0,141,0,142,0,143,0,0,144,0,0,145,0,146,0,0,147,0,148,0,149,0,0,150,0,0,151,0,152,0,0,153,0,154,0,155,0,0,156,0,0,157,0,158,0,159,0,0,160,0,0,161,0,162,0,0,163,0,0,164,0,0,165,0,166,0,0,167,0,168,0,169,0,0,170,171,0,0,172,0,173,0,174,0,0,175,0,0,176,0,0,177,0,178,0,179,0,0,180,0,181,0,0,182,0,183,0,0,184,0,0,185,0,186,0,0,187,0,188,0,0,189,0,190,0,0,191,0,192,0,0,193,0,194,0,195,0,196,0,0,197,0,198,0,0,199,0,0,200,0,0,201,0,0,202,0,203,0,0,204,0,0,205,0,206,0,207,0,208,0,0,209,0,210,0,211,0,0,212,0,213,0,0,214,0,215,0,0,216,0,0,217,0,218,0,0,219,0,0,220,0,0,221,222,0,0,0,223,0,224,0,225,0,226,0,227,0,0,228,0,0,229,0,0,230,0,231,0,232,0,0,233,0,0,234,0,235,0,236,0,237,0,0,238,0,239,0,0,0,240,0,0,0,0];
+function ayahMark(x){
+  if(AM==='mushaf')return `<span class="${acls(x.ai)}" id="a${x.ai}">${esc(x.g)}</span>`;
+  const v=AR_DIGITS(AYAH[x.ai].v);
+  return `<span class="${acls(x.ai)} am" id="a${x.ai}"><img src="${amSrc(AM)}" alt="" draggable="false"><i class="${v.length>2?'d3':''}">${v}</i></span>`;
+}
 function pageHTML(p){
   const P=PAGE[p];let h='';
   if(P.juz)h+=`<div class="juzmark">الجزء ${AR_DIGITS(P.juz)}</div>`;
@@ -728,7 +749,7 @@ function pageHTML(p){
     const it=P.lines.get(l);if(!it)continue;
     if(it[0].t==='ban'){const n=String(it[0].c).padStart(3,'0');h+=HD==='classic'?`<div class="ban" id="b${it[0].c}" data-c="${it[0].c}"><svg><use href="#banner"/></svg><div class="nm">${n}surah</div></div>`:`<div class="ban hd hd-${HD}" id="b${it[0].c}" data-c="${it[0].c}"><img src="${hdSrcNow(HD)}" alt="" draggable="false"><div class="nm">${n}surah</div></div>`;continue}
     if(it[0].t==='bas'){h+=`<div class="ln bas" style="font-family:qcf1">${BAS_GLYPHS.map(g=>`<span>${esc(g)}</span>`).join('')}</div>`;continue}
-    h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${wcls(x.i)}" id="w${x.i}">${esc(E[x.i].g)}</span>`:`<span class="${acls(x.ai)}" id="a${x.ai}">${esc(x.g)}</span>`).join('')+'</div>';
+    h+='<div class="ln">'+it.map(x=>x.t==='w'?`<span class="${wcls(x.i)}" id="w${x.i}">${esc(E[x.i].g)}</span>`:ayahMark(x)).join('')+'</div>';
   }
   return h+`<div class="pmark">${AR_DIGITS(p)}</div>`+pageChrome(p);
 }
@@ -926,7 +947,7 @@ function setOpts(){
   $('setPM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===PM));
   $('setTH').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===TH));
 }
-function openSettings(){setOpts();tjLegend();hdOpts();$('set').classList.add('show')}
+function openSettings(){setOpts();tjLegend();hdOpts();amOpts();$('set').classList.add('show')}
 function closeSettings(){$('set').classList.remove('show')}
 $('gearBtn').onclick=openSettings;$('setX').onclick=closeSettings;$('set').onclick=e=>{if(e.target.id==='set')closeSettings()};
 $('setTH').onclick=e=>{const b=e.target.closest('button');if(!b)return;TH=b.dataset.v;try{localStorage.setItem('th',TH)}catch(_){}applyTheme();setOpts();hdOpts()};
@@ -1124,16 +1145,20 @@ tjLegend();setTimeout(tjApply,0);
 window.__tj=()=>({TJ,tjState,data:Array.isArray(tjData)});
 
 /* ---------- Surah headers: ornaments from King Fahd Complex mushafs (quran-assets), or the app's own ---------- */
-const HDS=[['auto','تلقائي — الكبير بالنهار، الأسود بالليل'],['mono','أسود وفضي'],['blue','أزرق وذهبي'],['teal','فيروزي وذهبي'],['green','أخضر وذهبي'],['purple','بنفسجي وفضي'],['red','أحمر قرمزي'],['kabir','مصحف المدينة — الكبير'],['mumtaza','مصحف المدينة — الممتاز'],['m1414','مصحف المدينة — ١٤١٤'],['adi','المصحف العادي'],['classic','بسيط — بلون الثيم']];
+const HDS=[['auto','تلقائي — الكبير بالنهار، الأسود بالليل'],['mono','أسود وفضي'],['blue','أزرق وذهبي'],['teal','فيروزي وذهبي'],['green','أخضر وذهبي'],['purple','بنفسجي وفضي'],['red','أحمر قرمزي'],['green2','أخضر زيتوني'],['pastel','وردي على أزرق'],['cream','عاجي وذهبي'],['kabir','مصحف المدينة — الكبير'],['mumtaza','مصحف المدينة — الممتاز'],['m1414','مصحف المدينة — ١٤١٤'],['adi','المصحف العادي'],['classic','بسيط — بلون الثيم']];
 let HDsel='auto';try{HDsel=localStorage.getItem('hd')||'auto'}catch(e){}
-const HDX={teal:1,purple:1,red:1,mono:1,blue:1,green:1},HDB={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',classic:'0'},hdSrc=v=>`img/headers/${v}.${HDX[v]?'webp':'svg'}`,hdBx=v=>HDB[v]||'.42';
+const HDX={teal:1,purple:1,red:1,mono:1,blue:1,green:1,green2:1,pastel:1,cream:1},HDB={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',green2:'.08',pastel:'0',cream:'0',classic:'0'},hdSrc=v=>`img/headers/${v}.${HDX[v]?'webp':'svg'}`,hdBx=v=>HDB[v]||'.42';
 const hdReal=v=>v==='auto'?(document.documentElement.classList.contains('light')?'kabir':'mono'):v;
 let HD=hdReal(HDsel);
+// the ayah number: the mushaf's own sign, or one of the framed signs
+const AMS=[["mushaf", "المصحف"], ["a1", ""], ["a2", ""], ["a3", ""], ["a4", ""], ["a5", ""], ["a6", ""], ["a7", ""], ["a8", ""], ["a9", ""], ["a10", ""], ["a11", ""], ["a12", ""], ["a13", ""], ["a14", ""], ["a15", ""], ["a16", ""], ["a17", ""], ["a18", ""]];
+let AM='mushaf';try{AM=localStorage.getItem('am')||'mushaf'}catch(e){}if(!AMS.some(a=>a[0]===AM))AM='mushaf';
 // at night every coloured header can use its black-and-silver copy
 let HM=true;try{HM=localStorage.getItem('hdm')!=='0'}catch(e){}
 const hdMonoOn=()=>HM&&!document.documentElement.classList.contains('light');
+const amSrc=v=>`img/ayah/${v}${hdMonoOn()?'-mono':''}.webp`;
 const hdSrcNow=v=>hdMonoOn()&&v!=='mono'&&v!=='classic'?`img/headers/${v}-mono.webp`:hdSrc(v);
-var hdKey=HD+(hdMonoOn()?'m':'');
+var hdKey=HD+AM+(hdMonoOn()?'m':'');
 if(!HDS.some(h=>h[0]===HDsel)){HDsel='auto';HD=hdReal('auto')}
 function hdOpts(){
   $('setHD').innerHTML=HDS.map(([v,n])=>`<button data-v="${v}" class="${v===HDsel?'on':''}"><span class="pv">${hdReal(v)==='classic'?'<svg viewBox="0 0 1000 100" preserveAspectRatio="none"><use href="#banner"/></svg>':`<img src="${hdSrcNow(hdReal(v))}" alt="">`}<span>001</span></span>${n}</button>`).join('');
@@ -1141,14 +1166,17 @@ function hdOpts(){
 $('setHD').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===HDsel)return;
   HDsel=b.dataset.v;try{localStorage.setItem('hd',HDsel)}catch(_){}hdOpts();hdUpdate()};
 // redraw the drawn pages when the header in use changes (a choice, or the theme switching while on auto)
-window.hdUpdate=function(){const r=hdReal(HDsel),k=r+(hdMonoOn()?'m':'');if(r===HD&&k===hdKey)return;HD=r;hdKey=k;
+window.hdUpdate=function(){const r=hdReal(HDsel),k=r+AM+(hdMonoOn()?'m':'');if(r===HD&&k===hdKey)return;HD=r;hdKey=k;
   const keep=pagedOn()?(pgCur||pageAtCenter()):null,anchor=keep?null:(()=>{const p=curPage||1,s=$('p'+p);return s?[p,s.getBoundingClientRect().top]:null})();
   document.documentElement.style.setProperty('--bx',hdBx(HD));
   drawn.forEach(p=>{const s=$('p'+p);if(s){s.innerHTML=pageHTML(p);centreShort(s)}});
   requestAnimationFrame(()=>{if(keep)pgJump(keep);else if(anchor){const s=$('p'+anchor[0]);if(s)scrollBy(0,s.getBoundingClientRect().top-anchor[1])}});
 };
-$('setHM').onclick=()=>{HM=!HM;try{localStorage.setItem('hdm',HM?'1':'0')}catch(_){}$('setHM').classList.toggle('on',HM);hdOpts();hdUpdate()};
+$('setHM').onclick=()=>{HM=!HM;try{localStorage.setItem('hdm',HM?'1':'0')}catch(_){}$('setHM').classList.toggle('on',HM);hdOpts();amOpts();hdUpdate()};
 $('setHM').classList.toggle('on',HM);
+function amOpts(){$('setAM').innerHTML=AMS.map(([v])=>`<button data-v="${v}" class="${v===AM?'on':''}" aria-label="${v==='mushaf'?'علامة المصحف':'إطار'}">${v==='mushaf'?'<b>۝</b><small>المصحف</small>':`<span class="pa"><img src="${amSrc(v)}" alt=""><i>١٢</i></span>`}</button>`).join('')}
+$('setAM').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===AM)return;AM=b.dataset.v;try{localStorage.setItem('am',AM)}catch(_){}amOpts();hdKey='';hdUpdate()};
+amOpts();
 hdOpts();
 /* ---------- Page scrubber ---------- */
 const SC=$('scrub'),SK=SC.querySelector('.knob'),SB=SC.querySelector('.bub');let scDrag=false,scT=null,scP=1,pageFirst=null;
@@ -2318,7 +2346,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798501588';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798522085';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
