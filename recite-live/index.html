@@ -100,14 +100,14 @@ body.curtain #home .grid>*,body.curtain #home .cont{animation:drIn .45s cubic-be
 .brand{display:flex;align-items:center;justify-content:space-between}
 .cback{width:44px;height:44px;text-decoration:none}
 body:not(.opened) .cback{visibility:hidden}
-.tabbar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,430px);z-index:16;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;display:flex;justify-content:space-around;padding:6px;border-radius:32px;background:rgba(36,36,40,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 34px rgba(0,0,0,.5)}
-.tabbar a{position:relative;z-index:1;flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;justify-content:center;text-decoration:none;color:var(--dim);font-size:11px;font-weight:600;border-radius:26px;transition:color .35s;-webkit-tap-highlight-color:transparent}
+.tabbar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,430px);z-index:16;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;display:flex;justify-content:space-around;padding:4px;border-radius:26px;background:rgba(36,36,40,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 34px rgba(0,0,0,.5)}
+.tabbar a{position:relative;z-index:1;flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:42px;justify-content:center;text-decoration:none;color:var(--dim);font-size:10px;font-weight:600;border-radius:22px;transition:color .35s;-webkit-tap-highlight-color:transparent}
 .tabbar a svg{transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .35s}
 .tabbar a.on{color:#fff}
 .tabbar a.on svg{transform:translateY(-1px) scale(1.08);filter:drop-shadow(0 0 6px rgba(255,255,255,.85)) drop-shadow(0 0 14px rgba(255,255,255,.35))}
 .tabbar a:active svg{transform:scale(.88)}
 /* the light behind the chosen tab: it slides from one tab to the next */
-.tabbar .glow{position:absolute;z-index:0;top:6px;bottom:6px;left:0;width:80px;border-radius:26px;background:none;transition:transform .55s cubic-bezier(.3,1.25,.4,1),width .4s ease;pointer-events:none}
+.tabbar .glow{position:absolute;z-index:0;top:4px;bottom:4px;left:0;width:80px;border-radius:22px;background:none;transition:transform .55s cubic-bezier(.3,1.25,.4,1),width .4s ease;pointer-events:none}
 .tabbar .glow i{position:absolute;left:50%;top:42%;width:66px;height:36px;margin:-18px 0 0 -33px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.55),rgba(255,255,255,.12) 45%,rgba(255,255,255,0) 72%);filter:blur(8px);mix-blend-mode:screen;transform-origin:50% 50%}
 .tabbar .glow .s1{animation:smoke1 5.5s ease-in-out infinite}
 .tabbar .glow .s2{width:40px;height:40px;margin:-20px 0 0 -20px;opacity:.75;animation:smoke2 7s ease-in-out infinite}
@@ -121,7 +121,7 @@ body:not(.opened) .cback{visibility:hidden}
 .tabbar .glow.pop{animation:tpop .55s ease}
 @keyframes tpop{0%{filter:brightness(1)}30%{filter:brightness(1.7)}100%{filter:brightness(1)}}
 body.testing:not(.curtain) .tabbar{transform:translate(-50%,170%);opacity:0;pointer-events:none}
-.tabbar a svg{width:24px;height:24px}
+.tabbar a svg{width:21px;height:21px}
 
 #home,#stats,#test{padding-bottom:calc(110px + env(safe-area-inset-bottom))!important}
 .me{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);text-decoration:none;font-size:14.5px}
@@ -452,7 +452,8 @@ body.mic-err .mic{--c:var(--err)}
 .hint svg{width:19px;height:19px}
 .hint:disabled{opacity:.35}
 .ico{min-width:44px;padding:0;font-size:20px}
-.w.peek,.hide .w.peek{color:#ffd60a;background:rgba(255,214,10,.16)}
+.w.peek,.hide .w.peek{color:#ffd60a!important;background:rgba(255,214,10,.2);border-radius:6px;transition:background .3s}
+html.light .w.peek,html.light .hide .w.peek{color:#9a6a00!important;background:rgba(255,200,0,.28)}
 .w.hinted{text-decoration:underline dotted rgba(255,214,10,.8);text-underline-offset:.35em}
 .lbl{flex:1;min-width:0;font-size:13px;font-weight:600;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dock .ghost,.dock .tq{min-height:42px;border-radius:21px}
@@ -1240,13 +1241,17 @@ book.addEventListener('click',e=>{if(pressFired){e.preventDefault();e.stopPropag
 book.addEventListener('click',e=>{
   if(performance.now()-(window.__pressAt||0)<800)return;
   const el=e.target.closest('.num[id]')||(()=>{const h=hitMark(e);return h&&h.classList.contains('num')?h:null})();
-  if(!el)return;e.stopPropagation();peekAyah(+el.id.slice(1));
+  if(!el)return;e.stopPropagation();
+  // hifz (reciting, a test, or the text hidden): the ayah lights up as a reminder; reading: its tafsir
+  const hifz=document.body.classList.contains('recite')||document.body.classList.contains('testing')||book.classList.contains('hide');
+  if(hifz)peekAyah(+el.id.slice(1));else openTafsir(+el.id.slice(1));
 });
+function openTafsir(ai){openAyahMark(ai);requestAnimationFrame(()=>{const t=$('tf'),box=t&&t.closest('.sheet-in');if(t&&box)box.scrollTo({top:Math.max(0,t.offsetTop-70),behavior:'smooth'})})}
 function peekAyah(ai){
   const a=AYAH[ai],to=ai+1<AYAH.length?AYAH[ai+1].first:N;
   for(let x=a.first;x<to;x++){peeking.add(x);if(listening&&E[x].state!=='ok'&&!E[x].hinted){E[x].hinted=true;if(sess)sess.h=(sess.h||0)+1}}
   paint(a.first,to);clearTimeout(a._pk);
-  a._pk=setTimeout(()=>{for(let x=a.first;x<to;x++)peeking.delete(x);paint(a.first,to)},2000);
+  a._pk=setTimeout(()=>{for(let x=a.first;x<to;x++)peeking.delete(x);paint(a.first,to)},2600);
 }
 let mkK=null;
 function openById(id){if(id[0]==='a')openAyahMark(+id.slice(1));else openMark(+id.slice(1))}
@@ -2346,7 +2351,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798522085';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798523017';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
