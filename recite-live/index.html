@@ -585,6 +585,7 @@ html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a
 .set-tog.on .sw::after{transform:translateX(-18px)}
 .tjdots{display:flex;gap:3px;flex:none}
 .tjdots i{width:7px;height:20px;border-radius:4px}
+.w.rep{background:color-mix(in srgb,var(--acc) 18%,transparent);border-radius:8px;transition:background .6s}
 .w.tjsel{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px}
 </style>
 <div id="qtoast" role="status"><div class="big"></div><small></small></div>
@@ -596,6 +597,8 @@ html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a
       <button data-v="scroll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="6" y="2" width="12" height="8" rx="1.5"/><rect x="6" y="14" width="12" height="8" rx="1.5"/><path d="M21 8v8M19.5 14.5 21 16l1.5-1.5"/></svg><b>تمرير متواصل</b><small>الصفحات تحت بعض</small></button>
       <button data-v="book"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6c-2-1.5-5-2-9-2v15c4 0 7 .5 9 2 2-1.5 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v15"/></svg><b>قلب الصفحات</b><small>صفحة صفحة متل المصحف</small></button>
     </div>
+    <div class="set-sec">التسميع</div>
+    <button class="set-tog" id="setLV"><span class="tjdots"><i style="background:var(--acc);height:8px;margin-top:6px"></i><i style="background:var(--acc);height:14px;margin-top:3px"></i><i style="background:var(--acc);height:20px"></i></span><span><b>صوت منخفض / همس</b><small>يسمعك وأنت تقرأ بصوت خافت أو تهمس</small></span><span class="sw"></span></button>
     <div class="set-sec">عناوين السور</div>
     <button class="set-tog" id="setHM"><span class="tjdots"><i style="background:#111;box-shadow:inset 0 0 0 1.5px #bbb"></i><i style="background:#ddd"></i></span><span><b>عناوين أحادية اللون بالليل</b><small>أسود وفضي في الوضع الداكن، لأي زخرفة تختارها</small></span><span class="sw"></span></button>
     <div class="set-hd" id="setHD"></div>
@@ -668,6 +671,9 @@ function lev(a,b){const m=a.length,n=b.length;if(!m)return n;if(!n)return m;let 
 // the lam of «ال» before a sun letter is not pronounced, so the model often leaves it out: compare without it
 // a long word heard with one letter missing inside it (the model sometimes drops a letter in a long madd)
 const noA=w=>w[0]+w.slice(1).replace(/ا/g,'');
+function eqR(h,x){return eqW(h,x)||(x.length>=4&&h.length>=3&&lev(h,x)<=1)||(h.length>=3&&x.length>h.length&&x.startsWith(h))}
+function waqfOk(h,x){const A=noA(h),B=noA(x);if(B.length<4)return false;return A===B.slice(0,-1)||(A.length===B.length&&A.slice(0,-1)===B.slice(0,-1))}
+let waqfN=0;
 function eqW(h,x){if(h===x)return true;if(x.length>=3&&h.length>=3&&noA(h)===noA(x))return true;if(x.length<6||h.length!==x.length-1||h[0]!==x[0])return false;
   let k=0;while(k<h.length&&h[k]===x[k])k++;return k>0&&h.slice(k)===x.slice(k+1)}
 const sunN=w=>w.replace(/ال(?=[تثدذرزسشصضطظن])/g,'ا');
@@ -1300,6 +1306,7 @@ $('mkNext').onclick=()=>{if(typeof mkK==='string'){const ai=+mkK.slice(1);if(ai<
 let failTimer=null,failAt=-1;const QUICK_FIX=2000;
 function cancelFail(){if(failTimer){clearTimeout(failTimer);failTimer=null;failAt=-1}}
 // Whisper thinks word j is wrong: wait a moment; if the device recogniser confirms it meanwhile, it's not an error
+let repN=0,lastRepAt=0;
 function suspectFail(j){
   if(j>=N||(E[j]&&E[j].state==='ok')||j<pos)return;
   cancelFail();failAt=j;
@@ -1944,8 +1951,8 @@ function learnPace(m,s){
   if(!m.starts||m.matched<2)return;
   for(let k=0;k+1<m.matched;k++){const d=m.starts[k+1]-m.starts[k],n=E[s+k].L.length;if(d>0.05&&n>0){const r=d/n;if(r>0.02&&r<0.2)pace=pace*0.85+r*0.15}}
 }
-const ETH=()=>Math.max(0.01,noise*2.5);
-function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal=null;busy=true;worker.postMessage({type:'ctc',final:true,id:++reqId,segId:f.segId,offset:f.offset,audio:f.audio,eth:ETH()},[f.audio.buffer])}}
+const ETH=(g=1)=>Math.max(0.01,noise*2.5*g);
+function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal=null;busy=true;const g=boost(f.audio);worker.postMessage({type:'ctc',final:true,id:++reqId,segId:f.segId,offset:f.offset,audio:f.audio,eth:ETH(g)},[f.audio.buffer])}}
 let anchor={sample:0,start:0,ctx:null},segId=0,trims=0;
 function send(audio,final,start,ctx,offset,useBase){
   const c=cands(start,final,audio.length/SR,ctx);
@@ -1961,7 +1968,7 @@ function sendLive(){
   const all=concat(seg,segLen);
   if(segLen-ctcFrom>5*SR)ctcFrom=segLen-5*SR;   // a live check never re-reads more than 5 s
   const a=all.slice(ctcFrom);busy=true;
-  worker.postMessage({type:'ctc',id:++reqId,segId,offset:ctcFrom,audio:a,eth:ETH()},[a.buffer]);
+  const g=boost(a);worker.postMessage({type:'ctc',id:++reqId,segId,offset:ctcFrom,audio:a,eth:ETH(g)},[a.buffer]);
 }
 function nearPrev(w,prev){for(const p of prev){if(p===w||(p.length>=3&&lev(w,p)<=Math.max(1,Math.floor(p.length/3)))||(w.length<=3&&p.endsWith(w)))return true}return false}   // a misheard copy of a word just said is not a new word
 const IGNORE=new Set(['بسم','الله','الرحمن','الرحيم','اعوذ','بالله','من','الشيطن','الشيطان','الرجيم'].map(sunN));
@@ -2108,9 +2115,37 @@ function onCtc(m){
   // what was heard after the matching words: a different word (or a skipped one) is a mistake
   if(pos<N&&!done){
     const prev=new Set();for(let k=Math.max(surahStart[E[pos].c],pos-6);k<pos;k++)prev.add(E[k].R);
+    // going back over what was just recited (this ayah or the two before): a repeat, not a mistake.
+    // Runs of two or more heard words that follow the text in order; a run may go on word by word.
+    const rep=new Set(),repJ=[],strong=[];let repB=-1;
+    if(pos>0){const ai=E[Math.min(pos,N-1)].ai,repLo=Math.max(surahStart[E[pos].c],AYAH[Math.max(0,ai-2)].first);
+      for(let i0=restFrom;i0<ws.length;i0++){if(rep.has(i0))continue;
+        let bestRun=null;
+        for(let k0=repLo;k0<pos;k0++){if(!eqR(ws[i0][0],E[k0].R))continue;
+          let i=i0,k=k0,L=0;while(i<ws.length&&k<pos&&eqR(ws[i][0],E[k].R)){L+=ws[i][0].length;i++;k++}
+          const n=i-i0,joins=i0>0&&rep.has(i0-1);
+          if((n>=2&&L>=5)||(n>=1&&joins&&k0===repJ[repJ.length-1]+1)||(n>=1&&i===ws.length&&k===pos)){if(!bestRun||n>bestRun.n)bestRun={n,k0,k}}
+        }
+        if(bestRun){if(bestRun.n>=2)strong.push([i0,i0+bestRun.n-1]);for(let x=i0;x<i0+bestRun.n;x++)rep.add(x);for(let k=bestRun.k0;k<bestRun.k;k++)repJ.push(k);i0+=bestRun.n-1}
+      }
+      // the same opening words in two ayat (الذي خلق …): the words taken as the start of this ayah were the repeat of the last one
+      if(rep.size&&repJ.length){const a0=AYAH[E[Math.min(pos,N-1)].ai].first,got=pos-a0,r0=AYAH[E[repJ[0]].ai].first;
+        if(got>=1&&got<=4&&r0<a0&&repJ[0]>=r0+got){let same=true;for(let t=0;t<got;t++)if(E[a0+t].R!==E[r0+t].R)same=false;
+          if(same){for(let x=a0;x<pos;x++){E[x].state='';E[x].early=false}if(failAt>=0)cancelFail();if(errorAt!==null&&errorAt<a0+got+1){errorAt=null}pos=a0;paint(a0,a0+got+1);rollN++}}}
+      if(rep.size){repN++;if(failAt===pos&&rep.size>=ws.length-restFrom)cancelFail();
+        const now2=performance.now();for(const k of repJ){const el=$('w'+k);if(el&&!el.classList.contains('rep')){el.classList.add('rep');setTimeout(()=>el.classList.remove('rep'),900)}}
+        lastRepAt=now2;
+        // the window can move past a repeat heard whole, as it does past confirmed words
+        for(const [a,b] of strong)for(let i=a;i<=b;i++)if(isDone(i,ws[i][2])&&stable(i))repB=Math.max(repB,ws[i][2])}
+    }
+    // up to two misheard words just before a clear repeat belong to it
+    const near=new Set();for(const [a,b] of strong)for(let x=Math.max(restFrom,a-2);x<a;x++)near.add(x);
     const rest=[];
     for(let i=restFrom;i<ws.length;i++){
+      if(rep.has(i)||near.has(i))continue;               // a repeat of words already recited (and its misheard start)
       const [w,a,b]=ws[i];
+      // the last word before a stop: its last letter is said with sukun and is often misheard (تفاوت ⟵ تفاوج / تفاو)
+      if(m.final&&i===ws.length-1&&!rest.length&&errorAt===null&&waqfOk(w,E[pos].R)&&stable(i)){accept(pos,pos+1);waqfN++;continue}
       if(!isDone(i,b))continue;                       // still being said
       if(same&&m.offset+Math.round(a*0.04*SR)<confEnd-0.1*SR)continue;   // a piece of words already confirmed in this breath
       if(w.length<=1)continue;                        // a single letter: noise or breath
@@ -2118,7 +2153,9 @@ function onCtc(m){
       if(IGNORE.has(w)||nearPrev(w,prev))continue;    // basmala / isti'adha / repeating (or a piece of) the words just before
       rest.push(w);
     }
-    window.__restDbg={restFrom,rest:[...rest],n:ws.length,pos};
+    // the window can move past a clear repeat heard whole, as it does past confirmed words
+    if(same&&repB>=0&&rest.length<(m.final?1:2)){const endS=m.offset+Math.round((repB+1)*0.04*SR);ctcFrom=Math.max(ctcFrom,endS-Math.round(CTX*SR));confEnd=Math.max(confEnd,endS)}
+    window.__restDbg={restFrom,rest:[...rest],n:ws.length,pos,rep:[...rep],near:[...near],repJ};
     // stopped in the middle of the expected word: not a mistake
     if(rest.length&&E[pos].R.startsWith(rest[rest.length-1])&&rest[rest.length-1]!==E[pos].R)rest.pop();
     if(rest.length>=(m.final?1:2)&&!(T&&T.on&&performance.now()-T.qs[T.qi].startAt<1500)){   // a new question: words from the last one may still be in the air
@@ -2206,7 +2243,12 @@ function onSpeech(ws,lastFinal){
 /* ---------- Microphone + voice activity detection ---------- */
 const SR=16000;
 let ctx,stream,node,src,listening=false,lastChunk=0,watch=null;
-let seg=[],segLen=0,speaking=false,silentMs=0,pre=[],preLen=0,noise=0.004,lastCheck=0;
+let seg=[],segLen=0,speaking=false,silentMs=0,pre=[],preLen=0,noise=0.004,lastCheck=0,voiceLv=0.06;
+// quiet voices: the model hears best at a normal level, so a quiet or whispered voice is turned up before it is read
+let LOWV=false;try{LOWV=localStorage.getItem('lowv')==='1'}catch(e){}
+$('setLV').classList.toggle('on',LOWV);$('setLV').onclick=()=>{LOWV=!LOWV;try{localStorage.setItem('lowv',LOWV?'1':'0')}catch(_){}$('setLV').classList.toggle('on',LOWV)};
+const voiceGain=()=>Math.max(1,Math.min(LOWV?16:10,0.07/Math.max(voiceLv,1e-4)));
+function boost(a){const g=voiceGain();if(g>1.05)for(let i=0;i<a.length;i++){const v=a[i]*g;a[i]=v>1?1:v<-1?-1:v}return g}
 const workletSrc=`class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',P);`;
 function resample(buf,rate){
   if(rate===SR)return buf;
@@ -2220,9 +2262,10 @@ function onChunk(raw){
   let s=0;for(let i=0;i<c.length;i++)s+=c[i]*c[i];
   const rms=Math.sqrt(s/c.length),ms=1000*c.length/SR;
   micBtn.style.setProperty('--lv',(1+Math.min(.3,rms*7)).toFixed(3));
-  const thr=Math.max(0.012,noise*3.2);
+  const thr=LOWV?Math.max(0.0025,noise*2.2):Math.max(0.005,noise*3);
+  if(speaking&&rms>thr)voiceLv=voiceLv*0.92+rms*0.08;
   if(!speaking){
-    noise=noise*0.97+rms*0.03;
+    noise=rms<noise?noise*0.85+rms*0.15:noise*0.996+rms*0.004;   // follows the quiet between words, not a soft voice
     pre.push(c);preLen+=c.length;while(preLen>SR*0.35)preLen-=pre.shift().length;
     if(rms>thr){speaking=true;silentMs=0;seg=pre.slice();segLen=preLen;pre=[];preLen=0;segStart=pos;segId++;anchor={sample:0,start:pos,ctx:null};progressAt=0;ctcFrom=0;ctcSeen={};confEnd=0}
     return;
@@ -2275,7 +2318,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798491080';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798501588';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
@@ -2291,7 +2334,7 @@ if(!window.Worker||!window.AudioWorkletNode)status('المتصفح غير مدع
 window.__check=(a,f,start)=>{if(ready&&!busy){if(start!=null)pos=start;segId++;ctcFrom=0;ctcSeen={};confEnd=0;window.__lastMs=0;busy=true;worker.postMessage({type:'ctc',final:!!f,id:++reqId,segId,offset:0,audio:a},[a.buffer])}};
 // simulate a live breath: feed audio in 0.2 s steps through the real pipeline (no microphone)
 window.__stream=async(a)=>{
-  ctx={sampleRate:SR};speaking=false;seg=[];segLen=0;pre=[];preLen=0;noise=0.004;trims=0;const log=[];
+  ctx={sampleRate:SR};speaking=false;seg=[];segLen=0;pre=[];preLen=0;noise=QP.has('noise')?+QP.get('noise'):0.004;voiceLv=0.06;trims=0;const log=[];
   const step=SR*0.2;const t0=performance.now();
   for(let i=0;i<a.length;i+=step){
     onChunk(a.subarray(i,Math.min(a.length,i+step)));
