@@ -276,7 +276,7 @@ html.light .amap a.l0{color:#1d7a3a}html.light .amap a.l1{color:#806200}html.lig
 .menu:active{transform:scale(.92)}
 .mode .i-book{display:none}
 body.recite .mode .i-mic{display:none}body.recite .mode .i-book{display:block}
-body.recite .mode{background:var(--acc);border-color:var(--acc);color:#fff}
+body.recite .mode{background:var(--acc)!important;border-color:var(--acc);color:#fff}
 body.testing .mode{display:none}
 body.reading:not(.recite):not(.testing) .dock{transform:translate(-50%,160%);opacity:0;pointer-events:none}
 .menu svg{width:22px;height:22px}
@@ -606,6 +606,9 @@ html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a
 .set-tog.on .sw::after{transform:translateX(-18px)}
 .tjdots{display:flex;gap:3px;flex:none}
 .tjdots i{width:7px;height:20px;border-radius:4px}
+.badge.part{background:rgba(255,214,10,.16);color:#d9a400}
+#lbl{white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.light .ghost.hint{color:#9a6a00!important}
 .w.rep{background:color-mix(in srgb,var(--acc) 18%,transparent);border-radius:8px;transition:background .6s}
 .w.tjsel{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px}
 </style>
@@ -739,7 +742,7 @@ function buildBook(){
   book.innerHTML=html;
   const io=new IntersectionObserver(es=>{for(const e of es){const p=+e.target.dataset.p;if(e.isIntersecting)drawPage(p);else undrawPage(p)}},{rootMargin:'1600px 0px'});
   book.querySelectorAll('.page').forEach(s=>io.observe(s));
-  const cur=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)setTitleFromPage(+e.target.dataset.p)},{rootMargin:'-80px 0px -85% 0px'});
+  const cur=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)setTitleFromPage(+e.target.dataset.p)},{rootMargin:'-30% 0px -65% 0px'});
   book.querySelectorAll('.page').forEach(s=>cur.observe(s));
 }
 const drawn=new Set();
@@ -783,6 +786,7 @@ function undrawPage(p){
   drawn.delete(p);$('p'+p).innerHTML='';
 }
 // lines shorter than a full line (surah ends) are centred; full lines are justified like the print
+{let t;document.fonts.addEventListener('loadingdone',()=>{clearTimeout(t);t=setTimeout(()=>drawn.forEach(p=>{const s=$('p'+p);if(s){s.classList.remove('fl');centreShort(s)}}),60)})}
 function centreShort(s){
   const avail=s.clientWidth;if(!avail)return;
   for(const ln of s.querySelectorAll('.ln:not(.bas)')){let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;ln.classList.toggle('c',w<avail*0.8)}
@@ -804,7 +808,7 @@ function fit(){
     let fs=20*avail*0.95/full;if(pagedOn()){const s0=book.querySelector('.page');if(s0){const cs=getComputedStyle(s0),hh=innerHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);fs=Math.min(fs,hh/23.5)}}
     document.documentElement.style.setProperty('--fs',Math.max(14,Math.min(46,fs)).toFixed(2)+'px');fitted=true;
     for(const p of drawn)centreShort($('p'+p));
-    if(pagedOn()){if(sec)pgGo(+sec.dataset.p,false)}else if(sec){const r=sec.getBoundingClientRect();scrollBy(0,r.top+fr*r.height-cy)}
+    if(pagedOn()){const kp=pgCur||(sec&&+sec.dataset.p);if(kp)pgGo(kp,false)}else if(sec){const r=sec.getBoundingClientRect();scrollBy(0,r.top+fr*r.height-cy)}
   });
 }
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,200)});
@@ -961,7 +965,7 @@ function closeSettings(){$('set').classList.remove('show')}
 $('gearBtn').onclick=openSettings;$('setX').onclick=closeSettings;$('set').onclick=e=>{if(e.target.id==='set')closeSettings()};
 $('setTH').onclick=e=>{const b=e.target.closest('button');if(!b)return;TH=b.dataset.v;try{localStorage.setItem('th',TH)}catch(_){}applyTheme();setOpts();hdOpts()};
 $('setPM').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===PM)return;
-  const p=curPage||(E[Math.min(pos,N-1)]&&E[Math.min(pos,N-1)].page)||1;
+  const fv=firstVisibleWord(),p=pagedOn()?(pgCur||1):(fv!=null?E[fv].page:curPage||1);
   PM=b.dataset.v;try{localStorage.setItem('pm',PM)}catch(_){}
   document.documentElement.classList.toggle('paged',pagedOn());setOpts();pgCur=0;
   fit().then(()=>{const s=$('p'+p);if(!s)return;if(pagedOn())pgGo(p,false);else{s.scrollIntoView({block:'start'});scrollBy(0,-64)}});
@@ -1076,7 +1080,7 @@ const pageFont=p=>{if(tjState)tjFonts();return tjState?`qcf4_${p},qcf${p}`:`qcf$
 function tjFonts(){if(tjFF||!PAGE[1])return;tjFF=true;
   let css='',fam=[];for(let p=1;p<PAGE.length;p++)if(PAGE[p]){css+=`@font-face{font-family:qcf4_${p};src:url(fonts/qcf4/p${p}.woff2) format("woff2");font-display:swap}`;fam.push('qcf4_'+p)}
   css+=`@font-palette-values --tjL{font-family:${fam.join(',')};base-palette:0;override-colors:0 #1d1b18,1 #a39d91,2 #aaa498,3 #a8102e,4 #e57a10,5 #b8890e,6 #16935a,7 #2a4fc7,8 #0b97cf,9 #d9362b,10 #16858c,11 #b7a274,12 #f3ead2,13 #1d1b18,14 #1d1b18,15 #a39d91}@font-palette-values --tjD{font-family:${fam.join(',')};base-palette:1;override-colors:0 #f2f2f2,1 #7c7872,2 #75716b,3 #ff5a72,4 #ffad4a,5 #e9c75e,6 #4fd68b,7 #86a3ff,8 #5ccfff,9 #ff7b5e,10 #2ca4ab,11 #8e8e93,12 #26262a,13 #f2f2f2,14 #f2f2f2,15 #7c7872}`;
-  css+='html.tjon .page{font-palette:--tjD}html.light.tjon .page{font-palette:--tjL}';
+  css+='html.tjon .page:not(.measure) .ln:not(.bas){font-size:.955em;height:2.0105em}html.paged.tjon .page>.ln:not(.bas){height:auto}html.tjon .page{font-palette:--tjD}html.light.tjon .page{font-palette:--tjL}';
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 }
 // coloured only while reading: recitation, tests and the hidden text keep the plain font (their own colours mean right and wrong)
@@ -1228,7 +1232,7 @@ $('hint').onclick=()=>{
 /* ---------- Hold a word: mark it wrong/right, colour it, write a note ---------- */
 function hitMark(e){
   let el=e.target.closest&&e.target.closest('.num[id],.w[id]');if(el)return el;
-  for(const [dx,dy] of [[0,-12],[0,12],[-12,0],[12,0],[-16,-10],[16,-10],[-16,10],[16,10]]){
+  for(const [dx,dy] of [[0,-7],[0,7],[-7,0],[7,0]]){
     const t=document.elementFromPoint(e.clientX+dx,e.clientY+dy);const k=t&&t.closest&&t.closest('.num[id]');if(k)return k}
   return null;
 }
@@ -1269,7 +1273,7 @@ function openAyahMark(ai){
   $('mkW').textContent=E.slice(a.first,to).map(x=>x.u).join(' ');$('mkW').classList.add('ayah');
   document.querySelector('.mk-row').style.display='none';$('mkN').placeholder='اكتب ملاحظتك على الآية…';
   $('tf').classList.add('on');$('mkNav').style.display='';$('mkPrev').disabled=ai<=0;$('mkNext').disabled=ai>=AYAH.length-1;tfShow(ai);
-  $('mkN').value=m.n||'';mkSync();$('mk').classList.add('show');
+  $('mkN').value=m.n||'';mkSync();$('mk').classList.add('show');window.__mkOpenAt=performance.now();
 }
 function openMark(i){
   mkI=i;mkK=i;const e=E[i],m=MARKS[i]||{};
@@ -1277,7 +1281,7 @@ function openMark(i){
   $('mkW').textContent=e.u;
   $('mkS').textContent=`سورة ${NAMES_AR[e.c]} · الآية ${AR_DIGITS(e.v)}`;
   $('mkN').value=m.n||'';mkSync();
-  $('mk').classList.add('show');
+  $('mk').classList.add('show');window.__mkOpenAt=performance.now();
 }
 function isWrong(i){return !!((MARKS[i]&&MARKS[i].e)||E[i].state==='err'||E[i].errs>0)}
 function mkSync(){
@@ -1342,7 +1346,7 @@ async function tfShow(ai){
 }
 $('tfC').onclick=e=>{const b=e.target.closest('button');if(!b)return;tfSel=b.dataset.t;try{localStorage.setItem('tf',tfSel)}catch(_){}if(tfAi>=0)tfShow(tfAi)};
 $('mkPrev').onclick=()=>{if(typeof mkK==='string'){const ai=+mkK.slice(1);if(ai>0){openAyahMark(ai-1);showWord(AYAH[ai-1].first)}}};
-$('mkNext').onclick=()=>{if(typeof mkK==='string'){const ai=+mkK.slice(1);if(ai<AYAH.length-1){openAyahMark(ai+1);showWord(AYAH[ai+1].first)}}};$('mk').onclick=e=>{if(e.target.id==='mk')closeMark()};
+$('mkNext').onclick=()=>{if(typeof mkK==='string'){const ai=+mkK.slice(1);if(ai<AYAH.length-1){openAyahMark(ai+1);showWord(AYAH[ai+1].first)}}};$('mk').onclick=e=>{if(e.target.id==='mk'&&performance.now()-(window.__mkOpenAt||0)>650)closeMark()};
 
 let failTimer=null,failAt=-1;const QUICK_FIX=2000;
 function cancelFail(){if(failTimer){clearTimeout(failTimer);failTimer=null;failAt=-1}}
@@ -1482,7 +1486,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setTab(b.data
 function surahCard(id,href,sub){
   const [,en,tr,n]=CH[id];
   const last=lastOf(id),bd=last?`<span class="badge ${last.w.length?'bad':'good'}">${last.w.length?'✕ '+AR_DIGITS(last.w.length):'✓'}</span>`:`<small>${AR_DIGITS(n)} آية</small>`;
-  return `<a class="card" href="${href}"><span class="no"><i>${AR_DIGITS(id)}</i></span><span class="mid"><b>${esc(en)}</b><small>${esc(sub||tr)}</small></span><span class="end"><span class="sn">${String(id).padStart(3,'0')}</span>${bd}</span></a>`;
+  return `<a class="card" href="${href}"><span class="no"><i>${AR_DIGITS(id)}</i></span><span class="mid"><b>سورة ${esc(NAMES_AR[id])}</b><small>${esc(sub||en)}</small></span><span class="end"><span class="sn">${String(id).padStart(3,'0')}</span>${bd}</span></a>`;
 }
 function lastOf(c){for(let k=HIST.length-1;k>=0;k--)if(!HIST[k].type&&HIST[k].c===c)return HIST[k];return null}
 /* ---------- My record ---------- */
@@ -1713,11 +1717,11 @@ function renderReport(){
   <div class="grade" style="color:${col}">${g}</div>
   <div class="t-meta">${juzTxt(r.juz)} · ${AR_DIGITS(r.qs.length)} أسئلة · ${errs?errWord(errs):'بلا أخطاء'}${r.h?' · 💡 '+AR_DIGITS(r.h):''} · ${fmtDur(r.d)}</div>`;
   r.qs.forEach((q,k)=>{
-    const b=q.k==='idk'?`<span class="badge bad">ما عرفتها</span>`:q.ne?`<span class="badge bad">✕ ${AR_DIGITS(q.ne)}</span>`:`<span class="badge good">✓</span>`;
+    const b=q.k==='idk'?`<span class="badge bad">ما عرفتها</span>`:q.ne?`<span class="badge bad">✕ ${AR_DIGITS(q.ne)}</span>`:q.k==='next'&&q.said<q.total*0.9?`<span class="badge part">◐</span>`:`<span class="badge good">✓</span>`;
     const part=q.k==='next'&&q.said<q.total?` · كمّلت ${AR_DIGITS(Math.round(100*q.said/q.total))}٪`:'';
     h+=`<a class="qrow" href="#at-${q.s}"><span class="qn">${AR_DIGITS(k+1)}</span><span class="mid"><b>سورة ${esc(NAMES_AR[q.c])}</b><small>${q.a1===q.a2?'الآية '+AR_DIGITS(q.a1):'الآيات '+AR_DIGITS(q.a1)+'–'+AR_DIGITS(q.a2)}${q.h?' · 💡 '+AR_DIGITS(q.h):''}${part}</small></span>${b}</a>`;
   });
-  const bad=r.qs.filter(q=>q.k==='idk'||q.ne>0);
+  const bad=r.qs.filter(q=>q.k==='idk'||q.ne>0||(q.k==='next'&&q.said<q.total*0.9));
   h+=`<div class="t-btns">${bad.length?`<button class="pri" id="tretry">أعد الأسئلة اللي غلطت فيها (${AR_DIGITS(bad.length)})</button>`:''}<button id="tnew">اختبار جديد</button><a href="#/">الرئيسية</a></div>`;
   el.innerHTML=h;
   if(bad.length)$('tretry').onclick=()=>startTest(bad.map(q=>({ai:q.ai,c:q.c,s:q.s,w:q.w,e:q.e,a1:q.a1,a2:q.a2})),r.juz);
@@ -1792,7 +1796,8 @@ function route(){
   if(T&&T.on&&h!=='#quiz')abortTest();
   if(h==='#quiz'){if(T&&T.on&&dataReady){closeCurtain();document.body.classList.add('reading','opened','testing');readerOpened=true;setImm(false);setHidden(true);openQ();if(!fitted)fit();micBtn.disabled=!ready;return}location.replace('#/test');return}
   document.body.classList.remove('testing');
-  setNavTab(h==='#/stats'||/^#\/sura-/.test(h)?'stats':h==='#/test'?'test':(h===''||h==='#/'||h==='#')?'home':'read');
+  const known=h==='#read'||h==='#quiz'||/^#(surah|juz|at)-\d+$/.test(h);
+  setNavTab(h==='#/stats'||/^#\/sura-/.test(h)?'stats':h==='#/test'?'test':known?'read':'home');
   if(!dataReady)return;
   if(i!=null){
     closeCurtain();closeSheet();
@@ -2311,7 +2316,7 @@ function onChunk(raw){
   let s=0;for(let i=0;i<c.length;i++)s+=c[i]*c[i];
   const rms=Math.sqrt(s/c.length),ms=1000*c.length/SR;
   micBtn.style.setProperty('--lv',(1+Math.min(.3,rms*7)).toFixed(3));
-  const thr=LOWV?Math.max(0.0025,noise*2.2):Math.max(0.005,noise*3);
+  const thr=LOWV?Math.max(0.0025,noise*2.2):Math.max(0.0035,noise*2.6);
   if(speaking&&rms>thr)voiceLv=voiceLv*0.92+rms*0.08;
   if(!speaking){
     noise=rms<noise?noise*0.85+rms*0.15:noise*0.996+rms*0.004;   // follows the quiet between words, not a soft voice
@@ -2367,7 +2372,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798526218';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798529207';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
