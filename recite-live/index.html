@@ -319,7 +319,7 @@ body.mic-err #live{background:var(--err)}
 body.imm.listening.recite #live,body.imm.listening.testing #live{opacity:1}
 @keyframes livep{0%{box-shadow:0 0 0 0 rgba(44,164,171,.55)}100%{box-shadow:0 0 0 14px rgba(44,164,171,0)}}
 .page{font-size:var(--fs);position:relative}
-.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:1.92em;line-height:1}
+.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:calc(1.92em / var(--pk,1));line-height:1;font-size:calc(1em * var(--pk,1))}
 .ln.c{justify-content:center;gap:.16em}
 .measure .ln{justify-content:flex-start;gap:0}
 .w{border-radius:5px;transition:color .2s,background .2s}
@@ -801,14 +801,15 @@ function undrawPage(p){
 function centreShort(s){
   const avail=s.clientWidth;if(!avail)return;
   if(document.documentElement.classList.contains('flow'))return;
-  // like the printed mushaf: every line runs edge to edge; a line too long for the screen is drawn a touch smaller,
-  // and only a really short line (the end of a short surah) sits in the middle
-  const pf=parseFloat(getComputedStyle(s).fontSize)||1;
-  for(const ln of s.querySelectorAll('.ln:not(.bas)')){ln.style.fontSize='';ln.style.height='';let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;
-    const gap=ln.children.length*0.6;
-    if(w+gap>avail){const cs=getComputedStyle(ln),k=parseFloat(cs.fontSize)/pf,h=ln.getBoundingClientRect().height;
-      ln.style.fontSize=(k*(avail-gap)/w).toFixed(4)+'em';if(!document.documentElement.classList.contains('paged'))ln.style.height=h+'px'}
-    ln.classList.toggle('c',w<avail*0.55)}
+  // like the printed mushaf and Quran.com: one text size per page, chosen so its longest line just fills the width;
+  // the other lines are justified with small gaps, and a really short line (end of a short surah) sits in the middle
+  s.style.setProperty('--pk','1');
+  const lines=[...s.querySelectorAll('.ln:not(.bas)')],W=lines.map(ln=>{ln.style.fontSize='';ln.style.height='';let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;return w});
+  const pn=+s.dataset.p,mx=Math.max(0,...W.filter(w=>w>avail*0.5));
+  let k=mx?Math.max(0.8,Math.min(1.14,avail*0.975/mx)):1;
+  if(pn<=2)k=Math.min(k,1.1);
+  s.style.setProperty('--pk',k.toFixed(4));
+  lines.forEach((ln,n)=>ln.classList.toggle('c',pn<=2||W[n]*k<avail*0.6));
 }
 // text size: the page fonts are drawn so a full line has a fixed width; measure one reference page once
 let fitted=false,curPage=0;
@@ -1099,7 +1100,7 @@ const pageFont=p=>{if(tjState)tjFonts();return tjState?`qcf4_${p},qcf${p}`:`qcf$
 function tjFonts(){if(tjFF||!PAGE[1])return;tjFF=true;
   let css='',fam=[];for(let p=1;p<PAGE.length;p++)if(PAGE[p]){css+=`@font-face{font-family:qcf4_${p};src:url(fonts/qcf4/p${p}.woff2) format("woff2");font-display:swap}`;fam.push('qcf4_'+p)}
   css+=`@font-palette-values --tjL{font-family:${fam.join(',')};base-palette:0;override-colors:0 #1d1b18,1 #a39d91,2 #aaa498,3 #a8102e,4 #e57a10,5 #b8890e,6 #16935a,7 #2a4fc7,8 #0b97cf,9 #d9362b,10 #16858c,11 #b7a274,12 #f3ead2,13 #1d1b18,14 #1d1b18,15 #a39d91}@font-palette-values --tjD{font-family:${fam.join(',')};base-palette:1;override-colors:0 #f2f2f2,1 #7c7872,2 #75716b,3 #ff5a72,4 #ffad4a,5 #e9c75e,6 #4fd68b,7 #86a3ff,8 #5ccfff,9 #ff7b5e,10 #2ca4ab,11 #8e8e93,12 #26262a,13 #f2f2f2,14 #f2f2f2,15 #7c7872}`;
-  css+='html.tjon .page:not(.measure) .ln:not(.bas){font-size:.955em;height:2.0105em}html.paged.tjon .page>.ln:not(.bas){height:auto}html.tjon .page{font-palette:--tjD}html.light.tjon .page{font-palette:--tjL}';
+  css+='html.tjon .page{font-palette:--tjD}html.light.tjon .page{font-palette:--tjL}';
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 }
 // coloured only while reading: recitation, tests and the hidden text keep the plain font (their own colours mean right and wrong)
@@ -1228,19 +1229,39 @@ function setZoom(z,keep){
   if(a){const el=$(a[0]);if(el){if(pagedOn()){pgCur=0;pgGo(E[+a[0].slice(1)]?E[+a[0].slice(1)].page:pageAtCenter(),false)}else scrollBy(0,el.getBoundingClientRect().top-a[1])}}
   try{localStorage.setItem('zoom',String(+z.toFixed(3)))}catch(e){}
 }
-{let d0=0,z0=1,anc=null,raf=0,nz=1;
- const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- book.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e.touches);z0=Z;anc=zoomAnchor();PG.on=false;if(PG.x)pgClean()}},{passive:true});
- book.addEventListener('touchmove',e=>{if(e.touches.length!==2||!d0)return;if(e.cancelable)e.preventDefault();
-   nz=z0*dist(e.touches)/d0;if(!raf)raf=requestAnimationFrame(()=>{raf=0;setZoom(nz<1.06?1:nz,anc)})},{passive:false});
- const end=e=>{if(d0&&e.touches.length<2){d0=0;window.__pressAt=performance.now()-300;if(Z<1.06&&Z!==1)setZoom(1,anc)}};
- book.addEventListener('touchend',end,{passive:true});book.addEventListener('touchcancel',end,{passive:true});
- // Safari's own page zoom stays out of the way
- document.addEventListener('gesturestart',e=>{if(document.body.classList.contains('reading'))e.preventDefault()});
- // ctrl + wheel / trackpad pinch on a computer
- addEventListener('wheel',e=>{if(e.ctrlKey&&document.body.classList.contains('reading')&&!document.body.classList.contains('curtain')){e.preventDefault();setZoom(Z*Math.exp(-e.deltaY/300))}},{passive:false});
+// the words slide to their new places (FLIP): note where each word on screen is, change the layout, then let each one glide
+function zoomTo(z,anc,origin){
+  const vis=[],H=innerHeight;
+  book.querySelectorAll('.w[id],.num[id]').forEach(el=>{const r=el.getBoundingClientRect();if(r.bottom>-80&&r.top<H+80)vis.push([el,r])});
+  book.style.transition='none';book.style.transform='';
+  setZoom(z,anc);
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  if(reduce||vis.length>700)return;
+  const moves=[];
+  for(const [el,r] of vis){const n=el.getBoundingClientRect();if(!n.width||n.bottom<-200||n.top>H+200)continue;
+    const sx=r.width/n.width;moves.push([el,r.left-n.left,r.top-n.top,sx])}
+  for(const [el,dx,dy,sc] of moves){el.style.transition='none';el.style.transformOrigin='0 0';el.style.transform=`translate(${dx}px,${dy}px) scale(${sc})`}
+  book.getBoundingClientRect();
+  requestAnimationFrame(()=>{for(const [el] of moves){el.style.transition='transform .42s cubic-bezier(.2,.8,.25,1)';el.style.transform=''}
+    setTimeout(()=>{for(const [el] of moves){el.style.transition='';el.style.transformOrigin=''}},480)});
 }
-window.__zoom=z=>setZoom(z);
+{let d0=0,z0=1,anc=null,cx=0,cy=0,live=1;
+ const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ book.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e.touches);z0=Z;anc=zoomAnchor();live=1;PG.on=false;if(PG.x)pgClean();
+   cx=(e.touches[0].clientX+e.touches[1].clientX)/2;cy=(e.touches[0].clientY+e.touches[1].clientY)/2;
+   const r=book.getBoundingClientRect();book.style.transformOrigin=`${cx-r.left}px ${cy-r.top}px`}},{passive:true});
+ // while the fingers move the page is only scaled (smooth); the words rearrange when they lift
+ book.addEventListener('touchmove',e=>{if(e.touches.length!==2||!d0)return;if(e.cancelable)e.preventDefault();
+   const z=Math.max(1,Math.min(3,z0*dist(e.touches)/d0));live=z/z0;book.style.transition='none';book.style.transform=`scale(${live})`},{passive:false});
+ const end=e=>{if(!d0||e.touches.length>=2)return;d0=0;window.__pressAt=performance.now()-300;
+   const z=z0*live;zoomTo(z<1.06?1:z,anc)};
+ book.addEventListener('touchend',end,{passive:true});book.addEventListener('touchcancel',end,{passive:true});
+ document.addEventListener('gesturestart',e=>{if(document.body.classList.contains('reading'))e.preventDefault()});
+ let wz=null,wt;addEventListener('wheel',e=>{if(e.ctrlKey&&document.body.classList.contains('reading')&&!document.body.classList.contains('curtain')){e.preventDefault();
+   if(wz==null){wz=Z;anc=zoomAnchor()}wz=Math.max(1,Math.min(3,wz*Math.exp(-e.deltaY/300)));book.style.transformOrigin=`50% ${scrollY-book.offsetTop+innerHeight/2}px`;book.style.transform=`scale(${wz/Z})`;
+   clearTimeout(wt);wt=setTimeout(()=>{const z=wz;wz=null;zoomTo(z<1.06?1:z,anc)},160)}},{passive:false});
+}
+window.__zoom=z=>zoomTo(z);
 /* ---------- Page scrubber ---------- */
 const SC=$('scrub'),SK=SC.querySelector('.knob'),SB=SC.querySelector('.bub');let scDrag=false,scT=null,scP=1,pageFirst=null;
 const frac=p=>(p-1)/603;
@@ -2428,7 +2449,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798553896';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798554695';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
