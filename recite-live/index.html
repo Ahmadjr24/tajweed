@@ -385,6 +385,16 @@ html:not(.light) .num.am img:not([src*="-mono"]){filter:brightness(.9)}
 .set-am .pa{position:relative;width:86%;height:86%;display:grid;place-items:center}
 .set-am .pa img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .set-am .pa i{position:relative;font:700 13px/1 "IBM Plex Sans Arabic",system-ui,sans-serif;font-style:normal}
+/* reflowing text when zoomed in */
+html.flow .book .page{height:auto!important;padding:.3em 0 .9em;text-align:center;line-height:1}
+html.flow .book .page>.ln{display:inline!important;height:auto!important;white-space:normal;font-size:calc(1em * var(--z,1))!important;line-height:1.9}
+html.flow .book .page>.ln .w,html.flow .book .page>.ln .num{display:inline-block;margin:0 .1em}
+html.flow .book .page>.ln.bas{display:block!important;text-align:center}
+html.flow .book .page>.ban{margin:.5em 0}
+html.flow .book .page>.ln::after{content:' '}
+html.flow .book .pmark{display:flex}
+.book{touch-action:pan-y}
+html.paged .book{touch-action:none}
 .ban.hd img{position:absolute;inset:.1em 0;width:100%;height:calc(100% - .2em);display:block;-webkit-user-drag:none;user-select:none;pointer-events:none}
 html:not(.light) .ban.hd img{filter:brightness(.88) saturate(.92)}
 html:not(.light) .ban.hd-mono img,html:not(.light) .ban.hd img[src*="-mono"]{filter:none}
@@ -773,7 +783,7 @@ function pageChrome(p){
 }
 function drawPage(p){
   if(drawn.has(p))return;drawn.add(p);
-  const s=$('p'+p);s.style.fontFamily=pageFont(p);s.innerHTML=pageHTML(p);
+  const s=$('p'+p);s.style.fontFamily=pageFont(p);s.innerHTML=pageHTML(p);s.style.minHeight='';
   // until the page's own font is in, its glyph codes would show as scattered letters: keep them hidden
   if(!document.fonts.check(`20px qcf${p}`))s.classList.add('fl');
   document.fonts.load(`20px qcf${p}`).catch(()=>{}).then(()=>{s.classList.remove('fl');if(drawn.has(p))centreShort(s)});
@@ -783,13 +793,22 @@ function undrawPage(p){
   if(!drawn.has(p))return;
   // keep the pages around the reciter's position drawn
   if(E[pos]&&Math.abs(E[pos].page-p)<=1)return;
-  drawn.delete(p);$('p'+p).innerHTML='';
+  const s=$('p'+p);if(FLOW)s.style.minHeight=s.getBoundingClientRect().height+'px';
+  drawn.delete(p);s.innerHTML='';
 }
 // lines shorter than a full line (surah ends) are centred; full lines are justified like the print
 {let t;document.fonts.addEventListener('loadingdone',()=>{clearTimeout(t);t=setTimeout(()=>drawn.forEach(p=>{const s=$('p'+p);if(s){s.classList.remove('fl');centreShort(s)}}),60)})}
 function centreShort(s){
   const avail=s.clientWidth;if(!avail)return;
-  for(const ln of s.querySelectorAll('.ln:not(.bas)')){let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;ln.classList.toggle('c',w<avail*0.8)}
+  if(document.documentElement.classList.contains('flow'))return;
+  // like the printed mushaf: every line runs edge to edge; a line too long for the screen is drawn a touch smaller,
+  // and only a really short line (the end of a short surah) sits in the middle
+  const pf=parseFloat(getComputedStyle(s).fontSize)||1;
+  for(const ln of s.querySelectorAll('.ln:not(.bas)')){ln.style.fontSize='';ln.style.height='';let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;
+    const gap=ln.children.length*0.6;
+    if(w+gap>avail){const cs=getComputedStyle(ln),k=parseFloat(cs.fontSize)/pf,h=ln.getBoundingClientRect().height;
+      ln.style.fontSize=(k*(avail-gap)/w).toFixed(4)+'em';if(!document.documentElement.classList.contains('paged'))ln.style.height=h+'px'}
+    ln.classList.toggle('c',w<avail*0.55)}
 }
 // text size: the page fonts are drawn so a full line has a fixed width; measure one reference page once
 let fitted=false,curPage=0;
@@ -1191,6 +1210,37 @@ function amOpts(){$('setAM').innerHTML=AMS.map(([v])=>`<button data-v="${v}" cla
 $('setAM').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.v===AM)return;AM=b.dataset.v;try{localStorage.setItem('am',AM)}catch(_){}amOpts();hdKey='';hdUpdate()};
 amOpts();
 hdOpts();
+
+/* ---------- Pinch to zoom: past the page size, the words flow and wrap like a book that reflows (Ayah's way) ---------- */
+let Z=1,FLOW=false,PMwas=null;try{Z=Math.max(1,Math.min(3,+localStorage.getItem('zoom')||1))}catch(e){}
+function zoomAnchor(){const el=document.elementFromPoint(innerWidth/2,innerHeight*0.42),w=el&&el.closest&&el.closest('.w[id],.num[id]');
+  if(w)return [w.id,w.getBoundingClientRect().top];const fv=firstVisibleWord();return fv!=null?['w'+fv,$('w'+fv)?$('w'+fv).getBoundingClientRect().top:100]:null}
+function setZoom(z,keep){
+  z=Math.max(1,Math.min(3,z));const a=keep||zoomAnchor();Z=z;
+  const flow=z>1.06;
+  document.documentElement.style.setProperty('--z',flow?z.toFixed(3):'1');
+  if(flow!==FLOW){FLOW=flow;
+    if(flow&&PM==='book'){PMwas='book';PM='scroll';document.documentElement.classList.remove('paged');pgCur=0}
+    document.documentElement.classList.toggle('flow',flow);
+    if(!flow){drawn.forEach(p=>{const s=$('p'+p);if(s)centreShort(s)});book.querySelectorAll('.page').forEach(s=>s.style.minHeight='');
+      if(PMwas){PM=PMwas;PMwas=null;document.documentElement.classList.add('paged')}}
+  }
+  if(a){const el=$(a[0]);if(el){if(pagedOn()){pgCur=0;pgGo(E[+a[0].slice(1)]?E[+a[0].slice(1)].page:pageAtCenter(),false)}else scrollBy(0,el.getBoundingClientRect().top-a[1])}}
+  try{localStorage.setItem('zoom',String(+z.toFixed(3)))}catch(e){}
+}
+{let d0=0,z0=1,anc=null,raf=0,nz=1;
+ const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ book.addEventListener('touchstart',e=>{if(e.touches.length===2){d0=dist(e.touches);z0=Z;anc=zoomAnchor();PG.on=false;if(PG.x)pgClean()}},{passive:true});
+ book.addEventListener('touchmove',e=>{if(e.touches.length!==2||!d0)return;if(e.cancelable)e.preventDefault();
+   nz=z0*dist(e.touches)/d0;if(!raf)raf=requestAnimationFrame(()=>{raf=0;setZoom(nz<1.06?1:nz,anc)})},{passive:false});
+ const end=e=>{if(d0&&e.touches.length<2){d0=0;window.__pressAt=performance.now()-300;if(Z<1.06&&Z!==1)setZoom(1,anc)}};
+ book.addEventListener('touchend',end,{passive:true});book.addEventListener('touchcancel',end,{passive:true});
+ // Safari's own page zoom stays out of the way
+ document.addEventListener('gesturestart',e=>{if(document.body.classList.contains('reading'))e.preventDefault()});
+ // ctrl + wheel / trackpad pinch on a computer
+ addEventListener('wheel',e=>{if(e.ctrlKey&&document.body.classList.contains('reading')&&!document.body.classList.contains('curtain')){e.preventDefault();setZoom(Z*Math.exp(-e.deltaY/300))}},{passive:false});
+}
+window.__zoom=z=>setZoom(z);
 /* ---------- Page scrubber ---------- */
 const SC=$('scrub'),SK=SC.querySelector('.knob'),SB=SC.querySelector('.bub');let scDrag=false,scT=null,scP=1,pageFirst=null;
 const frac=p=>(p-1)/603;
@@ -1779,7 +1829,7 @@ function setNavTab(t){
   if(g._t!==t){g.classList.remove('pop');void g.offsetWidth;g.classList.add('pop','moving');clearTimeout(g._m);g._m=setTimeout(()=>g.classList.remove('moving'),380);g._t=t}
 }
 addEventListener('resize',()=>{const a=document.querySelector('.tabbar a.on');if(a)setNavTab(a.dataset.tab)});
-function openLast(){
+function openLast(){if(Z>1.06&&!FLOW)requestAnimationFrame(()=>setZoom(Z));
   const ls=lastSpot(),i=ls!=null?ls:surahStart[1];
   document.body.classList.add('reading','opened');document.body.classList.remove('recite');setHidden(hidden);setImm(true);
   openAt(i);const f=fitted?Promise.resolve():fit();micBtn.disabled=!ready;readerOpened=true;
@@ -2378,7 +2428,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798538415';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798553896';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
