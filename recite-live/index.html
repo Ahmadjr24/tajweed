@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet" crossorigin="anonymous">
 <script>
 (()=>{try{const t=localStorage.getItem('th')||'dark',h=new Date().getHours(),L=t==='light'||(t==='auto'&&h>=6&&h<18);
-  if(L)document.documentElement.classList.add('light');if(localStorage.getItem('pm')==='book')document.documentElement.classList.add('paged');{let h=localStorage.getItem('hd')||'auto';if(h==='auto')h=L?'kabir':'mono';const B={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',green2:'.08',pastel:'0',cream:'0',classic:'0'};document.documentElement.style.setProperty('--bx',B[h]||'.42')}}catch(e){}})();
+  if(L)document.documentElement.classList.add('light');document.documentElement.classList.add('lb-'+(localStorage.getItem('lbg')||'cream'));if(localStorage.getItem('pm')==='book')document.documentElement.classList.add('paged');{let h=localStorage.getItem('hd')||'auto';if(h==='auto')h=L?'kabir':'mono';const B={teal:'.06',purple:'.41',red:'.59',mono:'.25',blue:'.96',green:'.82',green2:'.08',pastel:'0',cream:'0',classic:'0'};document.documentElement.style.setProperty('--bx',B[h]||'.42')}}catch(e){}})();
 </script>
 <script>
 // use every CPU core for the speech engine: a small service worker adds the needed headers; one reload the first time
@@ -112,8 +112,8 @@ body:not(.opened) .cback{visibility:hidden}
 .tabbar .glow .s1{animation:smoke1 5.5s ease-in-out infinite}
 .tabbar .glow .s2{width:40px;height:40px;margin:-20px 0 0 -20px;opacity:.75;animation:smoke2 7s ease-in-out infinite}
 .tabbar .glow .s3{width:64px;height:22px;margin:-11px 0 0 -32px;opacity:.55;animation:smoke3 9s ease-in-out infinite}
-@keyframes smoke1{0%,100%{transform:translate(-6px,1px) rotate(0) scale(1,.9);border-radius:46% 54% 60% 40%/50% 45% 55% 50%}33%{transform:translate(5px,-3px) rotate(40deg) scale(1.15,1);border-radius:60% 40% 45% 55%/40% 60% 40% 60%}66%{transform:translate(-2px,3px) rotate(-25deg) scale(.95,1.1);border-radius:40% 60% 55% 45%/55% 40% 60% 45%}}
-@keyframes smoke2{0%,100%{transform:translate(8px,-2px) scale(.9);border-radius:50% 50% 40% 60%}50%{transform:translate(-9px,3px) scale(1.2,.85);border-radius:65% 35% 55% 45%}}
+@keyframes smoke1{0%,100%{transform:translate(-6px,1px) rotate(0) scale(1,.9)}33%{transform:translate(5px,-3px) rotate(40deg) scale(1.15,1)}66%{transform:translate(-2px,3px) rotate(-25deg) scale(.95,1.1)}}
+@keyframes smoke2{0%,100%{transform:translate(8px,-2px) scale(.9)}50%{transform:translate(-9px,3px) scale(1.2,.85)}}
 @keyframes smoke3{0%,100%{transform:translate(0,4px) rotate(10deg) scaleX(1)}50%{transform:translate(3px,-5px) rotate(-20deg) scaleX(1.3)}}
 .tabbar .glow.moving i{animation-play-state:paused}
 .tabbar .glow.moving .s1{transform:scale(1.6,.7);transition:transform .3s}
@@ -314,21 +314,24 @@ body.drawer .top{opacity:0;pointer-events:none}
 /* the list rows slide in after the curtain */
 body.drawer .dr-list>*{animation:drIn .4s cubic-bezier(.2,.8,.2,1) both}
 @keyframes drIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
-#live{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--acc);z-index:6;opacity:0;pointer-events:none;transition:opacity .3s;box-shadow:0 0 0 0 rgba(44,164,171,.6);animation:livep 1.6s ease-out infinite}
+#live{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--acc);z-index:6;opacity:0;pointer-events:none;transition:opacity .3s;box-shadow:0 0 0 0 rgba(44,164,171,.6);animation:none}
 body.mic-err #live{background:var(--err)}
-body.imm.listening.recite #live,body.imm.listening.testing #live{opacity:1}
+body.imm.listening.recite #live,body.imm.listening.testing #live{opacity:1;animation:livep 1.6s ease-out infinite}
+body.reading .tabbar .glow i,body.imm .tabbar .glow i{animation:none}
+.tabbar .glow i{will-change:transform}
 @keyframes livep{0%{box-shadow:0 0 0 0 rgba(44,164,171,.55)}100%{box-shadow:0 0 0 14px rgba(44,164,171,0)}}
 .page{font-size:var(--fs);position:relative}
-.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:calc(1.92em / var(--pk,1));line-height:1;font-size:calc(1em * var(--pk,1))}
+.ln{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;height:calc(1.92em / var(--pk,1) / var(--lk,1));line-height:1;font-size:calc(1em * var(--pk,1) * var(--lk,1))}
 .ln.c{justify-content:center;gap:.16em}
 .measure .ln{justify-content:flex-start;gap:0}
-.w{border-radius:5px;transition:color .2s,background .2s}
+.meas .ln{justify-content:flex-start;gap:0}.meas .ln>*{flex-shrink:0}.ln>*{flex-shrink:0}
+.w{border-radius:5px;transition:color .12s}
 .hide .w{color:transparent}
 .hide .w.ok{color:var(--ink)}
-.w.err,.hide .w.err{color:var(--err);background:rgba(255,69,58,.14)}
+.w.err,.hide .w.err{color:var(--err)}
 .w{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;position:relative}
 .w.flash{animation:okf 1.3s ease-out}
-@keyframes okf{0%,35%{color:#34c759;background:rgba(52,199,89,.16)}100%{color:var(--ink);background:transparent}}
+@keyframes okf{0%,40%{color:#34c759}100%{color:var(--ink)}}
 .w.had{box-shadow:inset 0 -2px 0 rgba(255,69,58,.75)}
 .w.mk-err{color:var(--err)}.hide .w.mk-err{color:transparent}.hide .w.ok.mk-err,.hide .w.err.mk-err{color:var(--err)}
 .w.hl-y{background:rgba(255,214,10,.22)}.w.hl-g{background:rgba(52,199,89,.22)}.w.hl-b{background:rgba(10,132,255,.25)}.w.hl-p{background:rgba(191,90,242,.25)}.w.hl-o{background:rgba(255,159,10,.25)}
@@ -536,7 +539,7 @@ html.light .sheet,html.light #scrim{background:rgba(40,30,10,.35)}
 html.light .start{color:#fff}
 html.light .tgrid button.on{color:#0f5f64;background:rgba(22,133,140,.14)}
 html.light .wchip .said{color:#c0392b}
-html.light .w.err,html.light .hide .w.err{background:rgba(215,0,21,.10)}
+
 /* ---------- review fixes ---------- */
 .gls{background:var(--gl)!important}
 body.testing #scrub{display:none}
@@ -559,6 +562,7 @@ html.paged .pft.r{justify-content:flex-end}
 .pill small{font-size:12px;font-weight:500;color:var(--dim)}
 :root{--pillB:#232325;--pillS:#6e6e73;--pillS2:#3a3a3e}
 html.light{--pillB:#f3e9d2;--pillS:#b7a274;--pillS2:#dccfa9}
+body:not(.reading) .pcl,html:not(.paged) .pcl{display:none}
 .pcl{position:fixed!important;top:0;bottom:0;left:0;right:0;z-index:2;pointer-events:none;max-width:640px;margin:0 auto!important;padding:0 8px!important;will-change:transform}
 html.paged .book .page.pg-mv{will-change:transform;z-index:3}
 /* ---------- settings ---------- */
@@ -572,6 +576,13 @@ html.paged .book .page.pg-mv{will-change:transform;z-index:3}
 .set-opts button.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--card2))}
 .set-opts button.on svg{color:var(--acc)}
 .set-note{color:var(--dim);font-size:12.5px;margin:-8px 2px 4px}
+.set-bg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 6px}
+.set-bg button{border:1.5px solid var(--line);border-radius:12px;padding:8px 4px 7px;background:var(--card);color:var(--ink);font:inherit;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.set-bg button i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.14)}
+.set-bg button.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+html.light.lb-white{--bg:#ffffff;--card:#ffffff;--card2:#f1f1f3;--line:#e6e6ea}
+html.light.lb-sugar{--bg:#fdfbf6;--card:#ffffff;--card2:#f3efe6;--line:#ebe5d8}
+html.light.lb-paper{--bg:#f1e9d6;--card:#faf5e9;--card2:#e8dfca;--line:#dbd0b6}
 .cgear svg{width:22px;height:22px}
 .set-hd{display:grid;gap:8px;margin-bottom:8px}
 .set-hd button{display:flex;flex-direction:column;gap:6px;padding:8px 8px 7px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--dim);font-size:12px;cursor:pointer}
@@ -619,7 +630,7 @@ html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a
 .badge.part{background:rgba(255,214,10,.16);color:#d9a400}
 #lbl{white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html.light .ghost.hint{color:#9a6a00!important}
-.w.rep{background:color-mix(in srgb,var(--acc) 18%,transparent);border-radius:8px;transition:background .6s}
+.w.rep{color:var(--acc)}
 .w.tjsel{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px}
 </style>
 <div id="qtoast" role="status"><div class="big"></div><small></small></div>
@@ -649,6 +660,13 @@ html.light .ghost.hint{color:#9a6a00!important}
       <button data-v="auto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><b>تلقائي</b><small>حسب الوقت</small></button>
     </div>
     <p class="set-note">التلقائي: فاتح من ٦ الصبح لـ ٦ المسا، وداكن بالليل.</p>
+    <div class="set-sec">لون الورق في الوضع الفاتح</div>
+    <div class="set-bg" id="setBG">
+      <button data-v="white"><i style="background:#ffffff"></i>أبيض</button>
+      <button data-v="sugar"><i style="background:#fdfbf6"></i>سكّري</button>
+      <button data-v="cream"><i style="background:#f6f3ea"></i>كريمي</button>
+      <button data-v="paper"><i style="background:#f1e9d6"></i>ورقي</button>
+    </div>
   </div>
 </div>
 <div class="tjpop" id="tjPop" role="dialog" aria-label="حكم التجويد"><button class="tx" id="tjX" aria-label="إغلاق">✕</button><div class="tw" id="tjW"></div><div id="tjL"></div></div>
@@ -785,9 +803,11 @@ function drawPage(p){
   if(drawn.has(p))return;drawn.add(p);
   const s=$('p'+p);s.style.fontFamily=pageFont(p);s.innerHTML=pageHTML(p);s.style.minHeight='';
   // until the page's own font is in, its glyph codes would show as scattered letters: keep them hidden
-  if(!document.fonts.check(`20px qcf${p}`))s.classList.add('fl');
-  document.fonts.load(`20px qcf${p}`).catch(()=>{}).then(()=>{s.classList.remove('fl');if(drawn.has(p))centreShort(s)});
-  if(tjState)document.fonts.load(`20px qcf4_${p}`).catch(()=>{}).then(()=>{if(drawn.has(p))centreShort(s)});
+  const f2='qcf'+p,f4='qcf4_'+p;
+  if(!FOK.has(f2))s.classList.add('fl');
+  if(FOK.has(f2))centreShort(s);
+  if(!FOK.has(f2))document.fonts.load(`20px ${f2}`).then(f=>{if(f&&f.length)FOK.add(f2);s.classList.remove('fl');if(drawn.has(p))centreShort(s)},()=>{setTimeout(()=>s.classList.remove('fl'),4000)});
+  if(tjState&&!FOK.has(f4))document.fonts.load(`20px ${f4}`).then(f=>{if(f&&f.length)FOK.add(f4);if(drawn.has(p))centreShort(s)},()=>{});
 }
 function undrawPage(p){
   if(!drawn.has(p))return;
@@ -797,22 +817,39 @@ function undrawPage(p){
   drawn.delete(p);s.innerHTML='';
 }
 // lines shorter than a full line (surah ends) are centred; full lines are justified like the print
-{let t;document.fonts.addEventListener('loadingdone',()=>{clearTimeout(t);t=setTimeout(()=>drawn.forEach(p=>{const s=$('p'+p);if(s){s.classList.remove('fl');centreShort(s)}}),60)})}
-function centreShort(s){
-  const avail=s.clientWidth;if(!avail)return;
+// page fonts that are in, and each page's line widths (in em, at size 1) measured once per font/sign style
+const FOK=new Set(),PKC=new Map();
+document.fonts.addEventListener('loadingdone',e=>{for(const f of e.fontfaces||[]){const m=/^"?qcf(4_)?(\d+)"?$/.exec(f.family);if(!m)continue;FOK.add(f.family.replace(/"/g,''));const p=+m[2];if(drawn.has(p)&&(!m[1]||tjState)){const s=$('p'+p);if(s){s.classList.remove('fl');centreShort(s)}}}});
+function centreShort(s,force){
   if(document.documentElement.classList.contains('flow'))return;
+  const avail=s.clientWidth;if(!avail)return;
+  const pn=+s.dataset.p,fam=tjState?'qcf4_'+pn:'qcf'+pn,key=pn+'|'+(tjState?1:0)+'|'+AM,fs=parseFloat(getComputedStyle(s).fontSize)||16;
+  const lines=[...s.querySelectorAll('.ln:not(.bas)')];
+  let W=force?null:PKC.get(key);
+  if(!W){
+    // measured with nothing allowed to shrink, so a line wider than the page shows its real width
+    s.style.setProperty('--pk','1');lines.forEach(ln=>ln.style.removeProperty('--lk'));s.classList.add('meas');
+    W=lines.map(ln=>{let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;return w/fs});
+    s.classList.remove('meas');
+    if(FOK.has(fam))PKC.set(key,W);
+  }
+  centreApply(s,lines,W.map(w=>w*fs),avail,pn);
+}
+function centreApply(s,lines,W,avail,pn){
+  if(lines.length!==W.length)return;
   // like the printed mushaf and Quran.com: one text size per page, chosen so its longest line just fills the width;
   // the other lines are justified with small gaps, and a really short line (end of a short surah) sits in the middle
-  s.style.setProperty('--pk','1');
-  const lines=[...s.querySelectorAll('.ln:not(.bas)')],W=lines.map(ln=>{ln.style.fontSize='';ln.style.height='';let w=0;for(const c of ln.children)w+=c.getBoundingClientRect().width;return w});
-  const pn=+s.dataset.p,mx=Math.max(0,...W.filter(w=>w>avail*0.5));
+  // the size comes from the page's typical full line; a line that is unusually long is squeezed on its own
+  const full=W.filter(w=>w>avail*0.5).sort((a,b)=>a-b),mx=full.length?full[Math.min(full.length-1,Math.floor(full.length*(tjState?0.6:0.85)))]:0;
   let k=mx?Math.max(0.8,Math.min(1.14,avail*0.975/mx)):1;
   if(pn<=2)k=Math.min(k,1.1);
-  s.style.setProperty('--pk',k.toFixed(4));
-  lines.forEach((ln,n)=>ln.classList.toggle('c',pn<=2||W[n]*k<avail*0.6));
+  const kv=k.toFixed(4);if(s.style.getPropertyValue('--pk')!==kv)s.style.setProperty('--pk',kv);
+  lines.forEach((ln,n)=>{const c=pn<=2||W[n]*k<avail*0.6;if(ln.classList.contains('c')!==c)ln.classList.toggle('c',c);
+    const lk=W[n]*k>avail*0.985?Math.max(0.78,avail*0.985/(W[n]*k)).toFixed(4):'';if(ln.style.getPropertyValue('--lk')!==lk){if(lk)ln.style.setProperty('--lk',lk);else ln.style.removeProperty('--lk')}});
 }
 // text size: the page fonts are drawn so a full line has a fixed width; measure one reference page once
 let fitted=false,curPage=0;
+function pageWords(p){const a=pageFirstWord(p);if(a==null)return null;let b=a;while(b<N&&E[b].page===p)b++;return [a,b]}
 function pageFirstWord(p){let lo=0,hi=N-1;while(lo<hi){const m=(lo+hi)>>1;if(E[m].page<p)lo=m+1;else hi=m}return E[lo]&&E[lo].page===p?lo:null}
 function fit(){
   const avail=book.clientWidth-28;if(avail<=0)return Promise.resolve();
@@ -965,12 +1002,13 @@ document.addEventListener('click',e=>{
 });
 
 /* ---------- settings: page mode and appearance ---------- */
-let PM='scroll',TH='dark';try{PM=localStorage.getItem('pm')||'scroll';TH=localStorage.getItem('th')||'dark'}catch(e){}
+let PM='scroll',TH='dark',LBG='cream';try{PM=localStorage.getItem('pm')||'scroll';TH=localStorage.getItem('th')||'dark';LBG=localStorage.getItem('lbg')||'cream'}catch(e){}
+const LBC={white:'#ffffff',sugar:'#fdfbf6',cream:'#f6f3ea',paper:'#f1e9d6'};
 const pagedOn=()=>PM==='book';
 function applyTheme(){
   const h=new Date().getHours(),L=TH==='light'||(TH==='auto'&&h>=6&&h<18);
-  document.documentElement.classList.toggle('light',L);
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=L?'#f6f3ea':'#1c1c1e';
+  const dc=document.documentElement.classList;dc.toggle('light',L);for(const k in LBC)dc.toggle('lb-'+k,k===LBG);
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=L?LBC[LBG]:'#1c1c1e';
   if(window.hdUpdate)hdUpdate();
 }
 applyTheme();setInterval(applyTheme,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)applyTheme()});
@@ -979,7 +1017,9 @@ setVH();addEventListener('resize',setVH);
 function setOpts(){
   $('setPM').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===PM));
   $('setTH').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===TH));
+  $('setBG').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===LBG));
 }
+$('setBG').onclick=e=>{const b=e.target.closest('button');if(!b)return;LBG=b.dataset.v;try{localStorage.setItem('lbg',LBG)}catch(_){}if(TH==='dark'){TH='light';try{localStorage.setItem('th',TH)}catch(_){}}applyTheme();setOpts()};
 function openSettings(){setOpts();tjLegend();hdOpts();amOpts();$('set').classList.add('show')}
 function closeSettings(){$('set').classList.remove('show')}
 $('gearBtn').onclick=openSettings;$('setX').onclick=closeSettings;$('set').onclick=e=>{if(e.target.id==='set')closeSettings()};
@@ -998,26 +1038,33 @@ function pageAtCenter(){
   return secs[lo]?+secs[lo].dataset.p:1;
 }
 // a copy of page p, drawn on top of the screen, so it can sit beside the page being moved
-function pgGhost(p){
+// the two neighbours are copied ahead of time, waiting just off screen, so a swipe never shows a page still being painted
+const GC=new Map();let gcT=0;
+function ghostDrop(p){const w=GC.get(p);if(w){w.remove();GC.delete(p)}}
+function pgPrewarm(){clearTimeout(gcT);gcT=setTimeout(()=>{if(!pagedOn()||PG.on||pgBusy)return;const W=innerWidth;
+  for(const p of [...GC.keys()])ghostDrop(p);
+  for(const d of [1,-1]){const t=pgCur+d;if(t<1||t>604)continue;const w=pgGhostMake(t);if(w){w.style.transform=`translate3d(${-d*W}px,0,0)`;GC.set(t,w)}}},220)}
+function pgGhost(p){const w=GC.get(p);if(w&&w.isConnected){GC.delete(p);return w}return pgGhostMake(p)}
+function pgGhostMake(p){
   drawPage(p);const src=$('p'+p);if(!src)return null;
   const wrap=document.createElement('div');wrap.className=book.className+' pcl';
   const cl=src.cloneNode(true);cl.removeAttribute('id');cl.style.transform='';
   cl.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));wrap.appendChild(cl);document.body.appendChild(wrap);
   return wrap;
 }
-function pgJump(p){p=Math.max(1,Math.min(604,p));const s=$('p'+p);if(!s)return;drawPage(p);pgCur=p;scrollTo(0,s.offsetTop)}
+function pgJump(p){p=Math.max(1,Math.min(604,p));const s=$('p'+p);if(!s)return;drawPage(p);pgCur=p;scrollTo(0,s.offsetTop);pgPrewarm()}
 // drag state: the real current page moves with the finger; a ghost of the neighbour follows beside it
 const PG={on:false,dir:0,ghost:null,x:0,anim:null};window.__PG=PG;
 function pgSet(x){
   const cur=$('p'+pgCur),W=innerWidth;PG.x=x;
   const d=x>0?1:x<0?-1:0;
-  if(d!==PG.dir){if(PG.ghost){PG.ghost.remove();PG.ghost=null}PG.dir=d;
+  if(d!==PG.dir){if(PG.ghost){const g=PG.ghost,gp=pgCur+PG.dir;g.style.transform=`translate3d(${-PG.dir*W}px,0,0)`;if(!GC.has(gp))GC.set(gp,g);else g.remove();PG.ghost=null}PG.dir=d;
     const t=pgCur+d;if(d&&t>=1&&t<=604)PG.ghost=pgGhost(t)}
   if(cur){cur.classList.add('pg-mv');cur.style.transform=`translate3d(${x}px,0,0)`}
   if(PG.ghost)PG.ghost.style.transform=`translate3d(${x-PG.dir*W}px,0,0)`;
 }
 function pgClean(){const cur=$('p'+pgCur);if(cur){cur.classList.remove('pg-mv');cur.style.transform='';cur.style.transition=''}
-  if(PG.ghost){PG.ghost.remove();PG.ghost=null}PG.dir=0;PG.x=0}
+  if(PG.ghost){const gp=pgCur+PG.dir;if(!GC.has(gp)&&PG.dir){PG.ghost.style.transform=`translate3d(${-PG.dir*innerWidth}px,0,0)`;GC.set(gp,PG.ghost)}else PG.ghost.remove();PG.ghost=null}PG.dir=0;PG.x=0}
 // glide to x (0 = stay, ±W = turn), then land on the new page in the same frame
 function pgGlide(to,v,done){
   const from=PG.x,dist=Math.abs(to-from),W=innerWidth;
@@ -1026,7 +1073,7 @@ function pgGlide(to,v,done){
   const sp=Math.max(Math.abs(v||0),0.0001),T=dist<1?0:Math.max(170,Math.min(420,dist/sp*1.6,dist/W*520+120));
   const t0=performance.now(),ease=t=>1-Math.pow(1-t,3);
   pgBusy=true;
-  const step=now=>{const k=T?Math.min(1,(now-t0)/T):1;pgSet(from+(to-from)*ease(k));
+  const step=now=>{const k=T?Math.max(0,Math.min(1,(now-t0)/T)):1;pgSet(from+(to-from)*ease(k));
     if(k<1){PG.anim=requestAnimationFrame(step);return}
     PG.anim=null;pgBusy=false;done&&done()};
   PG.anim=requestAnimationFrame(step);
@@ -1108,7 +1155,7 @@ function tjApply(){
   const on=TJ&&!document.body.classList.contains('recite')&&!document.body.classList.contains('testing')&&!book.classList.contains('hide');
   if(on===tjState)return;tjState=on;if(on){tjFonts();tjLoad()}
   document.documentElement.classList.toggle('tjon',on);
-  drawn.forEach(p=>{const s=$('p'+p);if(s){s.style.fontFamily=pageFont(p);if(on)document.fonts.load(`20px qcf4_${p}`).catch(()=>{}).then(()=>{if(drawn.has(p))centreShort(s)})}});
+  drawn.forEach(p=>{const s=$('p'+p);if(s){s.style.fontFamily=pageFont(p);if(on)document.fonts.load(`20px qcf4_${p}`).then(f=>{if(f&&f.length)FOK.add('qcf4_'+p);if(drawn.has(p))centreShort(s)},()=>{});else centreShort(s)}});
   if(!on)tjClose();
 }
 function tjLoad(){if(tjData)return;tjData='loading';fetch('data/tajweed.json').then(r=>r.json()).then(d=>{tjData=d}).catch(()=>{tjData=null})}
@@ -1223,8 +1270,8 @@ function setZoom(z,keep){
   if(flow!==FLOW){FLOW=flow;
     if(flow&&PM==='book'){PMwas='book';PM='scroll';document.documentElement.classList.remove('paged');pgCur=0}
     document.documentElement.classList.toggle('flow',flow);
-    if(!flow){drawn.forEach(p=>{const s=$('p'+p);if(s)centreShort(s)});book.querySelectorAll('.page').forEach(s=>s.style.minHeight='');
-      if(PMwas){PM=PMwas;PMwas=null;document.documentElement.classList.add('paged')}}
+    if(!flow){if(PMwas){PM=PMwas;PMwas=null;document.documentElement.classList.add('paged')}
+      book.querySelectorAll('.page').forEach(s=>s.style.minHeight='');drawn.forEach(p=>{const s=$('p'+p);if(s)centreShort(s)})}
   }
   if(a){const el=$(a[0]);if(el){if(pagedOn()){pgCur=0;pgGo(E[+a[0].slice(1)]?E[+a[0].slice(1)].page:pageAtCenter(),false)}else scrollBy(0,el.getBoundingClientRect().top-a[1])}}
   try{localStorage.setItem('zoom',String(+z.toFixed(3)))}catch(e){}
@@ -1271,7 +1318,7 @@ function scrubTicks(){
   const t=SC.querySelector('.trk');t.innerHTML='';
   if(0)for(let j=1;j<=30;j++){const d=document.createElement('i');d.className='tk'+(j%10===1&&j>1||j===1?' big':'');d.style.top=(frac(JUZ[j].page)*100)+'%';t.appendChild(d)}
 }
-function scrubShow(){if(!document.body.classList.contains('reading'))return;SC.classList.add('show');clearTimeout(scT);if(!scDrag)scT=setTimeout(()=>SC.classList.remove('show'),1500)}
+function scrubShow(){if(!document.body.classList.contains('reading')||pagedOn())return;SC.classList.add('show');clearTimeout(scT);if(!scDrag)scT=setTimeout(()=>SC.classList.remove('show'),1500)}
 addEventListener('scroll',scrubShow,{passive:true});
 function scrubPage(y){const r=SC.querySelector('.rail').getBoundingClientRect();return Math.max(1,Math.min(604,1+Math.round((y-r.top)/r.height*603)))}
 function scrubMove(y){
@@ -1439,7 +1486,7 @@ function accept(from,to){
   if(sess&&!sess.t0)sess.t0=Date.now();
   if(errorAt!==null&&errorAt<to){errorAt=null;status(listening?'أستمع…':'اضغط للمتابعة')}
   paint(Math.min(from,pos),Math.min(N,to+1));
-  if(to>0)reveal(to-1);
+  if(to>0)reveal(pagedOn()&&to<N&&E[to].c===E[to-1].c?to:to-1);   // in book mode the page turns as soon as its last word is said
   if(T&&T.on){if(pos>=T.qs[T.qi].e)qDone('ok')}
   else if(cur!=null&&pos>=surahEnd[cur])surahDone();
   savePos();
@@ -1494,8 +1541,10 @@ function openAt(i){
   cur=E[i].c;
   for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early||E[x].hinted||E[x].heardAs||E[x].skip){E[x].state='';E[x].errs=0;E[x].early=false;E[x].hinted=false;E[x].heardAs='';E[x].skip=false}}
   cancelFail();pos=i;errorAt=null;done=false;segStart=i;speechDone=0;sess={c:cur,from:i,t0:null};closeRes();
-  for(const p of [...drawn]){drawn.delete(p);$('p'+p).innerHTML=''}
-  const p=pageOf(i);drawPage(p);if(p>1)drawPage(p-1);
+  segId++;staleSeg=segId;pendingFinal=null;
+  // keep the drawn pages (a cleared page next to the reader would stay empty until reached): just repaint the word colours
+  for(const q of drawn){const r=pageWords(q);if(r)paint(r[0],r[1])}
+  const p=pageOf(i);drawPage(p);if(p>1)drawPage(p-1);if(p<604)drawPage(p+1);
   const ban=i===surahStart[cur]?$('b'+cur):null;
   const juzStart=JUZ[E[i].jz]&&JUZ[E[i].jz].first===i;
   if(pagedOn()){pgCur=0;pgGo(p,false)}else if(ban){ban.scrollIntoView({block:'start'});scrollBy(0,-64)}else if(juzStart){$('p'+p).scrollIntoView({block:'start'});scrollBy(0,-64)}else showWord(i);
@@ -1725,7 +1774,7 @@ function openQ(){
   cancelFail();errorAt=null;done=false;sess=null;closeRes();
   for(let x=q.s;x<q.s+q.w;x++)E[x].state='ok';
   pos=q.s+q.w;segStart=pos;softReset();
-  for(const p of [...drawn]){drawn.delete(p);$('p'+p).innerHTML=''}
+  for(const q2 of drawn){const r=pageWords(q2);if(r)paint(r[0],r[1])}
   const p=pageOf(q.s);drawPage(p);if(p>1)drawPage(p-1);if(p<604)drawPage(p+1);
   showWord(q.s);setTitleFromPage(p);
   q.startAt=performance.now();q.t0=Date.now();q.res=null;
@@ -1831,6 +1880,7 @@ function renderHome(){
   else if(last!=null&&E[+last]){const e=E[+last];c.href='#at-'+last;$('contT').textContent=`تابع: سورة ${NAMES_AR[e.c]}`;$('contS').textContent=`الآية ${AR_DIGITS(e.v)} · الجزء ${AR_DIGITS(e.jz)} · صفحة ${AR_DIGITS(e.page)}`;c.classList.add('show')}else c.classList.remove('show');
 }
 $('q').addEventListener('input',renderHome);
+$('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const a=document.querySelector('#home a.card[href], .home a.card[href], a.card[href]');if(a){e.preventDefault();$('q').blur();location.hash=a.getAttribute('href')}});
 function openJuz(j){
   const {s,a,b}=juzInfo(j);
   $('shT').textContent=`الجزء ${AR_DIGITS(j)}`;$('shS').textContent=`${NAMES_AR[a.c]} ${AR_DIGITS(a.v)} — ${NAMES_AR[b.c]} ${AR_DIGITS(b.v)}`;
@@ -1857,6 +1907,9 @@ function openLast(){if(Z>1.06&&!FLOW)requestAnimationFrame(()=>setZoom(Z));
   // land with that word where it was: at the top of the reading area, as it was left
   if(ls!=null&&!pagedOn())Promise.resolve(f).then(()=>requestAnimationFrame(()=>{const el=$('w'+i);if(el){const y=Math.max(90,innerHeight*0.12);scrollBy(0,el.getBoundingClientRect().top-y+2)}}));
 }
+// after the first size fit the pages change height: put the place we opened back on screen
+function landAt(i){if(pagedOn()){pgCur=0;pgGo(pageOf(i),false);return}const c=E[i].c,ban=i===surahStart[c]?$('b'+c):null;
+  if(ban){ban.scrollIntoView({block:'start'});scrollBy(0,-64)}else{const el=$('w'+i);if(el)el.scrollIntoView({block:'center'});else showWord(i)}setTitleFromPage(pageOf(i))}
 function route(){
   const h=location.hash;let i=null;
   let m;
@@ -1873,7 +1926,7 @@ function route(){
   if(i!=null){
     closeCurtain();closeSheet();
     document.body.classList.add('reading','opened');document.body.classList.remove('recite');setHidden(hidden);setImm(true);
-    openAt(i);if(!fitted)fit();micBtn.disabled=!ready;readerOpened=true;
+    openAt(i);if(!fitted){const pq=pageOf(i);Promise.all([fit(),document.fonts.load('20px qcf'+pq).catch(()=>{}),pq>1?document.fonts.load('20px qcf'+(pq-1)).catch(()=>{}):0]).then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>landAt(i))))}micBtn.disabled=!ready;readerOpened=true;
     return;
   }
   if(h==='#read'){if(!readerOpened)openLast();else setHidden(hidden);closeSheet();show('read');return}
@@ -2088,10 +2141,10 @@ function send(audio,final,start,ctx,offset,useBase){
 // Live listening: the streaming Quran model runs on the newest audio (with ~2.5 s of confirmed speech before it as context).
 // If it makes no progress for ~1.5 s of speech, the main Whisper model takes a turn.
 let progressAt=0,baseTurn=false,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0,confEnd=0;
-const QP=new URLSearchParams(location.search),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||8),EARLY=QP.has('early');   // showing a word from its first letters: off
+const QP=new URLSearchParams(location.search),LIVEW=+(QP.get('livew')||5),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||8),EARLY=!QP.has('noearly');   // show a word as soon as its first 3 letters are heard (rolled back if it turns out wrong)
 function sendLive(){
   const all=concat(seg,segLen);
-  if(segLen-ctcFrom>5*SR)ctcFrom=segLen-5*SR;   // a live check never re-reads more than 5 s
+  if(segLen-ctcFrom>LIVEW*SR)ctcFrom=segLen-Math.round(LIVEW*SR);   // a live check re-reads at most a few seconds: keeps each check quick
   const a=all.slice(ctcFrom);busy=true;
   const g=boost(a);worker.postMessage({type:'ctc',id:++reqId,segId,offset:ctcFrom,audio:a,eth:ETH(g)},[a.buffer]);
 }
@@ -2143,11 +2196,12 @@ function relocate(r,ws,m,same){
   relocN++;status('أستمع…');
 }
 let relocN=0,freshStart=true;
+let staleSeg=0;   // results of audio from before the reader moved (opened another place) are dropped
 function onCtc(m){
   busy=false;ctcRuns++;ctcMs.push(m.ms);if(ctcMs.length>20)ctcMs.shift();
   if(DEBUG)dbg({ms:m.ms,model:'stream',final:m.final,sent:m.sec&&m.sec.toFixed(1)});
   const same=m.segId===segId;
-  if((!same&&!m.final)||done||cur==null||pos>=N)return pump();
+  if((!same&&!m.final)||m.segId<staleSeg||done||cur==null||pos>=N)return pump();
   // drop words "heard" over silence (written from the model's memory, not from the audio)
   let ws=[],tailI=null;
   m.ws.forEach((w,k)=>{if(w[3]==null||w[3]>=0.25){if(k===m.tail)tailI=ws.length;ws.push([sunN(w[0]),w[1],w[2],w[3]])}});
@@ -2210,7 +2264,7 @@ function onCtc(m){
   if(!top&&ws.length)top={i:ws.length-1,j:pos};   // nothing matched (misheard context): judge the newest word alone
   if(EARLY&&top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])&&stable(top.i)){
     const h=ws[top.i][0],x=E[pos].R;
-    if(h.length>=3&&h.length<x.length&&x.startsWith(h)&&h.length>=Math.ceil(x.length*0.5)){const j=pos;accept(j,j+1);E[j].early=true;earlyN++;if(same)progressAt=segLen;restFrom=ws.length}
+    if(h.length>=Math.min(3,x.length-1)&&h.length>=2&&h.length<x.length&&x.startsWith(h)){const j=pos;accept(j,j+1);E[j].early=true;earlyN++;if(same)progressAt=segLen;restFrom=ws.length}
   }
   // a long breath: two words in a row match a word or two further on, so the reciter is clearly past the word
   // the model missed. If something was heard in the gap it was said (misheard); if nothing, it was skipped: a mistake, but carry on.
@@ -2380,7 +2434,7 @@ let LOWV=false;try{LOWV=localStorage.getItem('lowv')==='1'}catch(e){}
 $('setLV').classList.toggle('on',LOWV);$('setLV').onclick=()=>{LOWV=!LOWV;try{localStorage.setItem('lowv',LOWV?'1':'0')}catch(_){}$('setLV').classList.toggle('on',LOWV)};
 const voiceGain=()=>Math.max(1,Math.min(LOWV?16:10,0.07/Math.max(voiceLv,1e-4)));
 function boost(a){const g=voiceGain();if(g>1.05)for(let i=0;i<a.length;i++){const v=a[i]*g;a[i]=v>1?1:v<-1?-1:v}return g}
-const workletSrc=`class P extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',P);`;
+const workletSrc=`class P extends AudioWorkletProcessor{constructor(){super();this.on=true;this.port.onmessage=()=>{this.on=false}}process(i){if(!this.on)return false;const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}}registerProcessor('cap',P);`;
 function resample(buf,rate){
   if(rate===SR)return buf;
   const r=rate/SR,n=Math.floor(buf.length/r),o=new Float32Array(n);
@@ -2388,11 +2442,12 @@ function resample(buf,rate){
   return o;
 }
 function concat(arr,len){const o=new Float32Array(len);let p=0;for(const a of arr){o.set(a,p);p+=a.length}return o}
+let lvNext='1',lvRaf=0;
 function onChunk(raw){
   const c=resample(raw,ctx.sampleRate);
   let s=0;for(let i=0;i<c.length;i++)s+=c[i]*c[i];
   const rms=Math.sqrt(s/c.length),ms=1000*c.length/SR;
-  micBtn.style.setProperty('--lv',(1+Math.min(.3,rms*7)).toFixed(3));
+  lvNext=(1+Math.min(.3,rms*7)).toFixed(3);if(!lvRaf)lvRaf=requestAnimationFrame(()=>{lvRaf=0;if(listening)micBtn.style.setProperty('--lv',lvNext)});
   const thr=LOWV?Math.max(0.0025,noise*2.2):Math.max(0.0035,noise*2.6);
   if(speaking&&rms>thr)voiceLv=voiceLv*0.92+rms*0.08;
   if(!speaking){
@@ -2417,12 +2472,19 @@ function endSegment(){
   }
   seg=[];segLen=0;
 }
-async function startListening(){
-  if(listening||!ready||!dataReady)return;
+async function startListening(reopen){
+  if(listening||starting||!ready||!dataReady)return;
+  if(!reopen)micRe=0;
+  starting=true;
+  // starting somewhere new (surah finished, or the reader scrolled away): open that place first, so opening it does not stop the mic again
+  if(!reopen&&!(T&&T.on)&&(done||!onScreen(pos))){const v=startFromView();openAt(v!=null?v:surahStart[cur])}
+  // one audio context for the whole visit, made and resumed inside the tap (iPhone keeps a context made later silent)
+  if(!ctx||ctx.state==='closed'){try{ctx=new AudioContext({sampleRate:SR})}catch(e){ctx=new AudioContext()};wkReady=null}
+  try{ctx.resume()}catch(e){}
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
-  catch(e){status('لم يُسمح بالوصول إلى الميكروفون',true);return}
-  try{ctx=new AudioContext({sampleRate:SR})}catch(e){ctx=new AudioContext()}
-  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletSrc],{type:'text/javascript'})));
+  catch(e){starting=false;status('لم يُسمح بالوصول إلى الميكروفون',true);return}
+  try{if(!wkReady)wkReady=ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([workletSrc],{type:'text/javascript'})));await wkReady;await ctx.resume()}catch(e){}
+  starting=false;
   src=ctx.createMediaStreamSource(stream);node=new AudioWorkletNode(ctx,'cap');
   node.port.onmessage=e=>{lastChunk=performance.now();onChunk(e.data)};src.connect(node);
   listening=true;document.body.classList.add('listening');
@@ -2430,18 +2492,24 @@ async function startListening(){
   clearInterval(watch);watch=setInterval(()=>{
     if(!listening)return;
     // if starting the device recogniser stopped our own microphone stream, give the mic back to Whisper
-    if(performance.now()-lastChunk>1500&&recOn){speechBroken=true;speechOn=false;stopSpeech();try{ctx.resume()}catch(e){}}
+    if(performance.now()-lastChunk>1500){if(recOn){speechBroken=true;speechOn=false;stopSpeech()}try{ctx.resume()}catch(e){}
+      // still nothing: the microphone track died (another app, a call, the phone's recogniser) — open it again
+      if(performance.now()-lastChunk>3000&&!restarting&&micRe<3){restarting=true;micRe++;stopListening(true);setTimeout(()=>{restarting=false;startListening(true)},150)}}
   },500);
-  if(!(T&&T.on)&&(done||!onScreen(pos))){const v=startFromView();openAt(v!=null?v:surahStart[cur])}
+  if(reopen){status('أستمع…');return}
   freshStart=true;
   status(errorAt!==null?'خطأ — اقرأ الكلمة الحمراء':'أستمع…',errorAt!==null);
   micBtn.setAttribute('aria-label','أوقف');
 }
-function stopListening(){
+let starting=false,restarting=false,wkReady=null,micRe=0;
+function stopListening(quiet){
   if(!listening)return;
   if(speaking)endSegment();
   listening=false;document.body.classList.remove('listening');micBtn.style.setProperty('--lv','1');stopSpeech();clearInterval(watch);
-  try{src.disconnect();node.disconnect();stream.getTracks().forEach(t=>t.stop());ctx.close()}catch(e){}
+  try{node.port.onmessage=null;node.port.postMessage('stop');src.disconnect();node.disconnect()}catch(e){}
+  try{stream.getTracks().forEach(t=>t.stop())}catch(e){}
+  try{ctx.suspend()}catch(e){}
+  if(quiet)return;
   if(!done)status('متوقف — اضغط للمتابعة');
   micBtn.setAttribute('aria-label','ابدأ التسميع');
 }
@@ -2449,7 +2517,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798554695';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798562509';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
