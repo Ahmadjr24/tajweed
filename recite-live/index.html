@@ -38,6 +38,7 @@
 :root{--bnF:#232325;--bnS:#6e6e73;--bnS2:#4a4a4e;--bnC:#1c1c1e;--bnS3:#8e8e93;--gl:rgba(36,36,40,.95);--glb:rgba(255,255,255,.09);--bg:#141416;--card:#1d1d20;--card2:#26262a;--ink:#f2f2f2;--dim:#8e8e93;--line:#303035;--err:#ff453a;--acc:#2ca4ab;--fs:24px}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
+html{overflow-x:clip}
 body{font:16px/1.5 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
 button,select,input{font:inherit;color:inherit}
 a{color:inherit}
@@ -101,14 +102,13 @@ body.reading #reader{display:block}
 .rbtn{width:44px;height:44px}
 .rbtn svg{width:21px;height:21px}
 .rbtn.has svg path{fill:var(--rbc);stroke:var(--rbc)}
-.page>.silk{position:absolute;top:-.2em;z-index:3;width:15px;height:min(46%,330px);pointer-events:none;transform-origin:50% 0;filter:drop-shadow(1px 2px 2px rgba(0,0,0,.28))}
+.page>.silk{position:absolute;top:0;z-index:3;width:15px;height:min(46%,330px);pointer-events:none;transform-origin:50% 0;filter:drop-shadow(1px 2px 2px rgba(0,0,0,.28))}
 .silk i{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(255,255,255,.16) 30%,rgba(255,255,255,0) 45%,rgba(0,0,0,.12) 70%,rgba(0,0,0,.3)),repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 3px),var(--rc);clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 11px),0 100%);animation:silkSway 5.5s ease-in-out infinite alternate;transform-origin:50% 0}
 .silk.drop i{animation:silkDrop .9s cubic-bezier(.22,1.25,.36,1) both,silkSway 5.5s .9s ease-in-out infinite alternate}
 .silk.lift i{animation:silkLift .45s ease-in forwards}
 @keyframes silkDrop{0%{clip-path:polygon(0 0,100% 0,100% 0,50% 0,0 0);transform:rotate(3deg)}60%{transform:rotate(-2deg)}100%{clip-path:polygon(0 0,100% 0,100% 100%,50% calc(100% - 11px),0 100%);transform:rotate(0)}}
 @keyframes silkLift{to{clip-path:polygon(0 0,100% 0,100% 0,50% 0,0 0)}}
 @keyframes silkSway{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
-html.paged .book .page>.silk{top:0}
 @media (prefers-reduced-motion:reduce){.silk i,.silk.drop i{animation:none}}
 .rib-tip{margin:-4px 2px 14px;color:var(--dim);font-size:13.5px}
 .rib-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -882,7 +882,7 @@ function drawPage(p){
   if(drawn.has(p))return;drawn.add(p);
   const s=$('p'+p);s.style.fontFamily=pageFont(p);s.innerHTML=pageHTML(p);s.style.minHeight='';
   // until the page's own font is in, its glyph codes would show as scattered letters: keep them hidden
-  try{ribPaint(p)}catch(e){}
+  try{ribPaint(p);if(p<604&&drawn.has(p+1))ribPaint(p+1)}catch(e){}
   const f2='qcf'+p,f4='qcf4_'+p;
   if(!FOK.has(f2))s.classList.add('fl');
   if(FOK.has(f2))centreShort(s);
@@ -1547,9 +1547,13 @@ function ribPage(){return pagedOn()?(pgCur||curPage):(curPage||(E[pos]?E[pos].pa
 function ribWhere(r){const e=E[r.w];return e?`سورة ${NAMES_AR[e.c]} · ص ${AR_DIGITS(r.p)}`:''}
 function ribPaint(p,anim){const s=$('p'+p);if(!s||!s.childElementCount)return;
   const here=RIB.filter(r=>RIBS[r[0]]&&RIBS[r[0]].p===p),have=new Map([...s.querySelectorAll(':scope>.silk')].map(el=>[el.dataset.k,el]));
+  // it hangs from the line that ends the previous page, at the very left edge of the screen, half of it off the screen, clear of every word
+  let top=0;const sr=here.length?s.getBoundingClientRect():null;
+  if(sr&&!pagedOn()){const pm=p>1&&$('p'+(p-1))&&$('p'+(p-1)).querySelector('.pmark');if(pm&&pm.offsetHeight){const r=pm.getBoundingClientRect();top=r.top+r.height/2-sr.top}}
   here.forEach((r,n)=>{let el=have.get(r[0]);have.delete(r[0]);if(!el){el=document.createElement('div');el.className='silk'+(anim===r[0]?' drop':'');el.dataset.k=r[0];el.innerHTML='<i></i>';s.appendChild(el)}
-    el.style.setProperty('--rc',r[2]);el.style.left=(6+n*20)+'px';el.style.height=`min(${46-n*4}%,${330-n*26}px)`});
+    el.style.setProperty('--rc',r[2]);const xr=Math.max(4,Math.min(7.5,sr.left-2))+n*1.5;el.style.left=(xr-15-sr.left)+'px';el.style.top=top+'px';el.style.height=`min(${46-n*4}%,${330-n*26}px)`;el.style.zIndex=String(3+here.length-n)});
   have.forEach(el=>el.remove())}
+addEventListener('resize',()=>{clearTimeout(ribPaint._t);ribPaint._t=setTimeout(()=>drawn.forEach(q=>ribPaint(q)),300)});
 function ribTop(){const p=ribPage(),on=RIB.find(r=>RIBS[r[0]]&&RIBS[r[0]].p===p),b=$('ribBtn');b.classList.toggle('has',!!on);if(on)b.style.setProperty('--rbc',on[2])}
 function openRibbons(){const p=ribPage();$('ribS').textContent=`ص ${AR_DIGITS(p)}`;
   $('ribG').innerHTML=RIB.map(([k,n,c])=>{const r=RIBS[k],here=r&&r.p===p;
@@ -2614,7 +2618,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798892089';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798892544';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
