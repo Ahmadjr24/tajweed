@@ -51,7 +51,7 @@ body.reading #reader{display:block}
 <style>
 /* ---------- Home: continue, juz grid, surah list ---------- */
 #home{max-width:1040px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 20px) 16px 48px}
-.brand{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:16px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
 .brand h1{margin:0;font-size:30px;line-height:1.1;font-weight:600}
 .brand span{color:var(--dim);font-size:14px}
 .search{width:100%;min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:16px;color:var(--ink)}
@@ -69,7 +69,7 @@ body.reading #reader{display:block}
 .tabs button[aria-selected=true]{color:var(--ink);font-weight:600}
 .tabs .tabi{position:absolute;top:4px;bottom:4px;border-radius:9px;background:var(--card2);transition:left .38s cubic-bezier(.34,1.3,.64,1),width .38s cubic-bezier(.34,1.3,.64,1);z-index:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
-.card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;cursor:pointer;text-align:start;width:100%;transition:border-color .15s,background .15s}
+.card{display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-decoration:none;cursor:pointer;text-align:start;width:100%;transition:border-color .15s,background .15s,transform .14s ease}
 .card:hover,.card:focus-visible{border-color:var(--acc);background:#202326}
 .no{flex:none;width:40px;height:40px;display:grid;place-items:center;position:relative;font-size:14px;font-weight:600;direction:ltr}
 .no::before{content:"";position:absolute;inset:5px;border-radius:6px;background:var(--card2);transform:rotate(45deg)}
@@ -148,7 +148,6 @@ body.reading #reader{display:block}
 @keyframes likePop{0%{transform:scale(1)}30%{transform:scale(.7)}65%{transform:scale(1.28)}100%{transform:scale(1)}}
 @keyframes burst{0%{opacity:1;transform:rotate(var(--r)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--r)) translateY(-26px) scale(.3)}}
 .num.bm::after{content:'';position:absolute;top:-.18em;left:50%;width:.34em;height:.42em;margin-left:-.17em;background:var(--acc);clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%);pointer-events:none}
-.num{position:relative}
 /* note saved tick */
 .mk-lbl .saved{display:inline-flex;align-items:center;gap:4px;margin-inline-start:8px;color:#34c759;font-size:12.5px;opacity:0;transition:opacity .25s}
 .mk-lbl .saved.on{opacity:1}
@@ -167,7 +166,6 @@ body.reading #reader{display:block}
 #ttlSub.swap{animation:swapIn .32s ease}
 @keyframes swapIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 /* cards press */
-.card{transition:transform .14s ease}
 .card:active{transform:scale(.975)}
 .sheet-in{width:min(640px,100%);max-height:82vh;overflow:auto;background:var(--card);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
@@ -184,7 +182,6 @@ body.reading #reader{display:block}
 .slide{transition:transform .5s cubic-bezier(.22,.9,.24,1),opacity .5s}
 body.curtain #home .grid>*,body.curtain #home .cont{animation:drIn .45s cubic-bezier(.2,.8,.2,1) both}
 @keyframes drIn{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
-.brand{display:flex;align-items:center;justify-content:space-between}
 .tabbar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(92vw,430px);z-index:16;transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s;display:flex;justify-content:space-around;padding:4px;border-radius:26px;background:rgba(36,36,40,.86);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 34px rgba(0,0,0,.5)}
 .tabbar a{position:relative;z-index:1;flex:1;max-width:120px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:42px;justify-content:center;text-decoration:none;color:var(--dim);font-size:10px;font-weight:600;border-radius:22px;transition:color .35s;-webkit-tap-highlight-color:transparent}
 .tabbar a svg{transition:transform .35s cubic-bezier(.3,1.5,.5,1),filter .35s}
@@ -213,11 +210,9 @@ body.testing:not(.curtain) .tabbar{transform:translate(-50%,170%);opacity:0;poin
 .badge.good{color:#34c759;background:rgba(52,199,89,.13)}
 .badge.bad{color:var(--err);background:rgba(255,69,58,.13)}
 /* stats */
-#stats{display:none;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 48px}
-body.stats #home{display:none}body.stats #stats{display:block}
+#stats{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 48px}
 /* test («أكمل») */
-#test{display:none;max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 48px}
-body.testpage #home{display:none}body.testpage #test{display:block}
+#test{max-width:760px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 48px}
 .t-intro{color:var(--dim);font-size:14.5px;line-height:1.7;margin:-6px 2px 20px}
 .t-lbl{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;margin:0 2px 10px}
 .t-lbl small{color:var(--dim);font-weight:400;font-size:13px}
@@ -252,7 +247,7 @@ body.testing .tq{display:flex}
 body.testing .dock{bottom:calc(12px + env(safe-area-inset-bottom))}
 body.testing #eye,body.testing #restart{display:none}
 body.testing .lbl{visibility:hidden}
-.tq{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:15px;cursor:pointer;align-items:center}
+.tq{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:15px;cursor:pointer;align-items:center}
 #qnext{background:var(--acc);border-color:var(--acc);color:#fff}
 #qtoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 90px);transform:translate(-50%,-12px);z-index:9;min-width:240px;max-width:88vw;padding:14px 18px;border-radius:18px;background:rgba(36,36,40,.97);border:1px solid var(--line);box-shadow:0 10px 40px rgba(0,0,0,.6);text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 #qtoast.show{opacity:1;transform:translate(-50%,0)}
@@ -456,7 +451,6 @@ html.flow .book .page>.ln.bas{display:block!important;text-align:center}
 html.flow .book .page>.ban{margin:.5em 0}
 html.flow .book .pmark{display:flex}
 .book{touch-action:pan-y}
-html.paged .book{touch-action:none}
 .ban.hd img{position:absolute;inset:.1em 0;width:100%;height:calc(100% - .2em);display:block;-webkit-user-drag:none;user-select:none;pointer-events:none}
 html:not(.light) .ban.hd img{filter:brightness(.88) saturate(.92)}
 html:not(.light) .ban.hd-mono img,html:not(.light) .ban.hd img[src*="-mono"]{filter:none}
@@ -537,7 +531,7 @@ html.light .w.peek,html.light .hide .w.peek{color:#9a6a00!important;background:r
 .lbl{flex:1;min-width:0;font-size:13px;font-weight:600;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dock .ghost,.dock .tq{min-height:42px;border-radius:21px}
 .lbl.bad{color:var(--err)}
-.ghost{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px}
+.ghost{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:15px}
 </style>
 <div class="sheet" id="res" role="dialog" aria-modal="true" aria-labelledby="resT">
   <div class="sheet-in">
@@ -771,9 +765,6 @@ html.light .ghost.hint{color:#9a6a00!important}
 <script>
 {
 const NAMES_AR={"1": "\u0627\u0644\u0641\u0627\u062a\u062d\u0629", "2": "\u0627\u0644\u0628\u0642\u0631\u0629", "3": "\u0622\u0644 \u0639\u0645\u0631\u0627\u0646", "4": "\u0627\u0644\u0646\u0633\u0627\u0621", "5": "\u0627\u0644\u0645\u0627\u0626\u062f\u0629", "6": "\u0627\u0644\u0623\u0646\u0639\u0627\u0645", "7": "\u0627\u0644\u0623\u0639\u0631\u0627\u0641", "8": "\u0627\u0644\u0623\u0646\u0641\u0627\u0644", "9": "\u0627\u0644\u062a\u0648\u0628\u0629", "10": "\u064a\u0648\u0646\u0633", "11": "\u0647\u0648\u062f", "12": "\u064a\u0648\u0633\u0641", "13": "\u0627\u0644\u0631\u0639\u062f", "14": "\u0627\u0628\u0631\u0627\u0647\u064a\u0645", "15": "\u0627\u0644\u062d\u062c\u0631", "16": "\u0627\u0644\u0646\u062d\u0644", "17": "\u0627\u0644\u0625\u0633\u0631\u0627\u0621", "18": "\u0627\u0644\u0643\u0647\u0641", "19": "\u0645\u0631\u064a\u0645", "20": "\u0637\u0647", "21": "\u0627\u0644\u0623\u0646\u0628\u064a\u0627\u0621", "22": "\u0627\u0644\u062d\u062c", "23": "\u0627\u0644\u0645\u0624\u0645\u0646\u0648\u0646", "24": "\u0627\u0644\u0646\u0648\u0631", "25": "\u0627\u0644\u0641\u0631\u0642\u0627\u0646", "26": "\u0627\u0644\u0634\u0639\u0631\u0627\u0621", "27": "\u0627\u0644\u0646\u0645\u0644", "28": "\u0627\u0644\u0642\u0635\u0635", "29": "\u0627\u0644\u0639\u0646\u0643\u0628\u0648\u062a", "30": "\u0627\u0644\u0631\u0648\u0645", "31": "\u0644\u0642\u0645\u0627\u0646", "32": "\u0627\u0644\u0633\u062c\u062f\u0629", "33": "\u0627\u0644\u0623\u062d\u0632\u0627\u0628", "34": "\u0633\u0628\u0625", "35": "\u0641\u0627\u0637\u0631", "36": "\u064a\u0633", "37": "\u0627\u0644\u0635\u0627\u0641\u0627\u062a", "38": "\u0635", "39": "\u0627\u0644\u0632\u0645\u0631", "40": "\u063a\u0627\u0641\u0631", "41": "\u0641\u0635\u0644\u062a", "42": "\u0627\u0644\u0634\u0648\u0631\u0649", "43": "\u0627\u0644\u0632\u062e\u0631\u0641", "44": "\u0627\u0644\u062f\u062e\u0627\u0646", "45": "\u0627\u0644\u062c\u0627\u062b\u064a\u0629", "46": "\u0627\u0644\u0623\u062d\u0642\u0627\u0641", "47": "\u0645\u062d\u0645\u062f", "48": "\u0627\u0644\u0641\u062a\u062d", "49": "\u0627\u0644\u062d\u062c\u0631\u0627\u062a", "50": "\u0642", "51": "\u0627\u0644\u0630\u0627\u0631\u064a\u0627\u062a", "52": "\u0627\u0644\u0637\u0648\u0631", "53": "\u0627\u0644\u0646\u062c\u0645", "54": "\u0627\u0644\u0642\u0645\u0631", "55": "\u0627\u0644\u0631\u062d\u0645\u0646", "56": "\u0627\u0644\u0648\u0627\u0642\u0639\u0629", "57": "\u0627\u0644\u062d\u062f\u064a\u062f", "58": "\u0627\u0644\u0645\u062c\u0627\u062f\u0644\u0629", "59": "\u0627\u0644\u062d\u0634\u0631", "60": "\u0627\u0644\u0645\u0645\u062a\u062d\u0646\u0629", "61": "\u0627\u0644\u0635\u0641", "62": "\u0627\u0644\u062c\u0645\u0639\u0629", "63": "\u0627\u0644\u0645\u0646\u0627\u0641\u0642\u0648\u0646", "64": "\u0627\u0644\u062a\u063a\u0627\u0628\u0646", "65": "\u0627\u0644\u0637\u0644\u0627\u0642", "66": "\u0627\u0644\u062a\u062d\u0631\u064a\u0645", "67": "\u0627\u0644\u0645\u0644\u0643", "68": "\u0627\u0644\u0642\u0644\u0645", "69": "\u0627\u0644\u062d\u0627\u0642\u0629", "70": "\u0627\u0644\u0645\u0639\u0627\u0631\u062c", "71": "\u0646\u0648\u062d", "72": "\u0627\u0644\u062c\u0646", "73": "\u0627\u0644\u0645\u0632\u0645\u0644", "74": "\u0627\u0644\u0645\u062f\u062b\u0631", "75": "\u0627\u0644\u0642\u064a\u0627\u0645\u0629", "76": "\u0627\u0644\u0627\u0646\u0633\u0627\u0646", "77": "\u0627\u0644\u0645\u0631\u0633\u0644\u0627\u062a", "78": "\u0627\u0644\u0646\u0628\u0625", "79": "\u0627\u0644\u0646\u0627\u0632\u0639\u0627\u062a", "80": "\u0639\u0628\u0633", "81": "\u0627\u0644\u062a\u0643\u0648\u064a\u0631", "82": "\u0627\u0644\u0625\u0646\u0641\u0637\u0627\u0631", "83": "\u0627\u0644\u0645\u0637\u0641\u0641\u064a\u0646", "84": "\u0627\u0644\u0625\u0646\u0634\u0642\u0627\u0642", "85": "\u0627\u0644\u0628\u0631\u0648\u062c", "86": "\u0627\u0644\u0637\u0627\u0631\u0642", "87": "\u0627\u0644\u0623\u0639\u0644\u0649", "88": "\u0627\u0644\u063a\u0627\u0634\u064a\u0629", "89": "\u0627\u0644\u0641\u062c\u0631", "90": "\u0627\u0644\u0628\u0644\u062f", "91": "\u0627\u0644\u0634\u0645\u0633", "92": "\u0627\u0644\u0644\u064a\u0644", "93": "\u0627\u0644\u0636\u062d\u0649", "94": "\u0627\u0644\u0634\u0631\u062d", "95": "\u0627\u0644\u062a\u064a\u0646", "96": "\u0627\u0644\u0639\u0644\u0642", "97": "\u0627\u0644\u0642\u062f\u0631", "98": "\u0627\u0644\u0628\u064a\u0646\u0629", "99": "\u0627\u0644\u0632\u0644\u0632\u0644\u0629", "100": "\u0627\u0644\u0639\u0627\u062f\u064a\u0627\u062a", "101": "\u0627\u0644\u0642\u0627\u0631\u0639\u0629", "102": "\u0627\u0644\u062a\u0643\u0627\u062b\u0631", "103": "\u0627\u0644\u0639\u0635\u0631", "104": "\u0627\u0644\u0647\u0645\u0632\u0629", "105": "\u0627\u0644\u0641\u064a\u0644", "106": "\u0642\u0631\u064a\u0634", "107": "\u0627\u0644\u0645\u0627\u0639\u0648\u0646", "108": "\u0627\u0644\u0643\u0648\u062b\u0631", "109": "\u0627\u0644\u0643\u0627\u0641\u0631\u0648\u0646", "110": "\u0627\u0644\u0646\u0635\u0631", "111": "\u0627\u0644\u0645\u0633\u062f", "112": "\u0627\u0644\u0625\u062e\u0644\u0627\u0635", "113": "\u0627\u0644\u0641\u0644\u0642", "114": "\u0627\u0644\u0646\u0627\u0633"};
-const NAMES_EN={"1": "Al-Fatihah", "2": "Al-Baqarah", "3": "Ali 'Imran", "4": "An-Nisa", "5": "Al-Ma'idah", "6": "Al-An'am", "7": "Al-A'raf", "8": "Al-Anfal", "9": "At-Tawbah", "10": "Yunus", "11": "Hud", "12": "Yusuf", "13": "Ar-Ra'd", "14": "Ibrahim", "15": "Al-Hijr", "16": "An-Nahl", "17": "Al-Isra", "18": "Al-Kahf", "19": "Maryam", "20": "Taha", "21": "Al-Anbya", "22": "Al-Hajj", "23": "Al-Mu'minun", "24": "An-Nur", "25": "Al-Furqan", "26": "Ash-Shu'ara", "27": "An-Naml", "28": "Al-Qasas", "29": "Al-'Ankabut", "30": "Ar-Rum", "31": "Luqman", "32": "As-Sajdah", "33": "Al-Ahzab", "34": "Saba", "35": "Fatir", "36": "Ya-Sin", "37": "As-Saffat", "38": "Sad", "39": "Az-Zumar", "40": "Ghafir", "41": "Fussilat", "42": "Ash-Shuraa", "43": "Az-Zukhruf", "44": "Ad-Dukhan", "45": "Al-Jathiyah", "46": "Al-Ahqaf", "47": "Muhammad", "48": "Al-Fath", "49": "Al-Hujurat", "50": "Qaf", "51": "Adh-Dhariyat", "52": "At-Tur", "53": "An-Najm", "54": "Al-Qamar", "55": "Ar-Rahman", "56": "Al-Waqi'ah", "57": "Al-Hadid", "58": "Al-Mujadila", "59": "Al-Hashr", "60": "Al-Mumtahanah", "61": "As-Saf", "62": "Al-Jumu'ah", "63": "Al-Munafiqun", "64": "At-Taghabun", "65": "At-Talaq", "66": "At-Tahrim", "67": "Al-Mulk", "68": "Al-Qalam", "69": "Al-Haqqah", "70": "Al-Ma'arij", "71": "Nuh", "72": "Al-Jinn", "73": "Al-Muzzammil", "74": "Al-Muddaththir", "75": "Al-Qiyamah", "76": "Al-Insan", "77": "Al-Mursalat", "78": "An-Naba", "79": "An-Nazi'at", "80": "'Abasa", "81": "At-Takwir", "82": "Al-Infitar", "83": "Al-Mutaffifin", "84": "Al-Inshiqaq", "85": "Al-Buruj", "86": "At-Tariq", "87": "Al-A'la", "88": "Al-Ghashiyah", "89": "Al-Fajr", "90": "Al-Balad", "91": "Ash-Shams", "92": "Al-Layl", "93": "Ad-Duhaa", "94": "Ash-Sharh", "95": "At-Tin", "96": "Al-'Alaq", "97": "Al-Qadr", "98": "Al-Bayyinah", "99": "Az-Zalzalah", "100": "Al-'Adiyat", "101": "Al-Qari'ah", "102": "At-Takathur", "103": "Al-'Asr", "104": "Al-Humazah", "105": "Al-Fil", "106": "Quraysh", "107": "Al-Ma'un", "108": "Al-Kawthar", "109": "Al-Kafirun", "110": "An-Nasr", "111": "Al-Masad", "112": "Al-Ikhlas", "113": "Al-Falaq", "114": "An-Nas"};
-const BASMALA=["\u0628\u0650\u0633\u0652\u0645\u0650","\u0627\u0644\u0644\u0651\u064e\u0647\u0650","\u0627\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0646\u0650","\u0627\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650"];
-const ISTI=["\u0623\u064e\u0639\u064f\u0648\u0630\u064f","\u0628\u0650\u0627\u0644\u0644\u0651\u064e\u0647\u0650","\u0645\u0650\u0646\u064e","\u0627\u0644\u0634\u0651\u064e\u064a\u0652\u0637\u064e\u0627\u0646\u0650","\u0627\u0644\u0631\u0651\u064e\u062c\u0650\u064a\u0645\u0650"];
 
 const CHAPTERS=[[1,"Al-Fatihah","The Opener",7,"makkah",1],[2,"Al-Baqarah","The Cow",286,"madinah",2],[3,"Ali 'Imran","Family of Imran",200,"madinah",50],[4,"An-Nisa","The Women",176,"madinah",77],[5,"Al-Ma'idah","The Table Spread",120,"madinah",106],[6,"Al-An'am","The Cattle",165,"makkah",128],[7,"Al-A'raf","The Heights",206,"makkah",151],[8,"Al-Anfal","The Spoils of War",75,"madinah",177],[9,"At-Tawbah","The Repentance",129,"madinah",187],[10,"Yunus","Jonah",109,"makkah",208],[11,"Hud","Hud",123,"makkah",221],[12,"Yusuf","Joseph",111,"makkah",235],[13,"Ar-Ra'd","The Thunder",43,"madinah",249],[14,"Ibrahim","Abraham",52,"makkah",255],[15,"Al-Hijr","The Rocky Tract",99,"makkah",262],[16,"An-Nahl","The Bee",128,"makkah",267],[17,"Al-Isra","The Night Journey",111,"makkah",282],[18,"Al-Kahf","The Cave",110,"makkah",293],[19,"Maryam","Mary",98,"makkah",305],[20,"Taha","Ta-Ha",135,"makkah",312],[21,"Al-Anbya","The Prophets",112,"makkah",322],[22,"Al-Hajj","The Pilgrimage",78,"madinah",332],[23,"Al-Mu'minun","The Believers",118,"makkah",342],[24,"An-Nur","The Light",64,"madinah",350],[25,"Al-Furqan","The Criterion",77,"makkah",359],[26,"Ash-Shu'ara","The Poets",227,"makkah",367],[27,"An-Naml","The Ant",93,"makkah",377],[28,"Al-Qasas","The Stories",88,"makkah",385],[29,"Al-'Ankabut","The Spider",69,"makkah",396],[30,"Ar-Rum","The Romans",60,"makkah",404],[31,"Luqman","Luqman",34,"makkah",411],[32,"As-Sajdah","The Prostration",30,"makkah",415],[33,"Al-Ahzab","The Combined Forces",73,"madinah",418],[34,"Saba","Sheba",54,"makkah",428],[35,"Fatir","Originator",45,"makkah",434],[36,"Ya-Sin","Ya Sin",83,"makkah",440],[37,"As-Saffat","Those who set the Ranks",182,"makkah",446],[38,"Sad","The Letter \"Saad\"",88,"makkah",453],[39,"Az-Zumar","The Troops",75,"makkah",458],[40,"Ghafir","The Forgiver",85,"makkah",467],[41,"Fussilat","Explained in Detail",54,"makkah",477],[42,"Ash-Shuraa","The Consultation",53,"makkah",483],[43,"Az-Zukhruf","The Ornaments of Gold",89,"makkah",489],[44,"Ad-Dukhan","The Smoke",59,"makkah",496],[45,"Al-Jathiyah","The Crouching",37,"makkah",499],[46,"Al-Ahqaf","The Wind-Curved Sandhills",35,"makkah",502],[47,"Muhammad","Muhammad",38,"madinah",507],[48,"Al-Fath","The Victory",29,"madinah",511],[49,"Al-Hujurat","The Rooms",18,"madinah",515],[50,"Qaf","The Letter \"Qaf\"",45,"makkah",518],[51,"Adh-Dhariyat","The Winnowing Winds",60,"makkah",520],[52,"At-Tur","The Mount",49,"makkah",523],[53,"An-Najm","The Star",62,"makkah",526],[54,"Al-Qamar","The Moon",55,"makkah",528],[55,"Ar-Rahman","The Beneficent",78,"madinah",531],[56,"Al-Waqi'ah","The Inevitable",96,"makkah",534],[57,"Al-Hadid","The Iron",29,"madinah",537],[58,"Al-Mujadila","The Pleading Woman",22,"madinah",542],[59,"Al-Hashr","The Exile",24,"madinah",545],[60,"Al-Mumtahanah","She that is to be examined",13,"madinah",549],[61,"As-Saf","The Ranks",14,"madinah",551],[62,"Al-Jumu'ah","The Congregation, Friday",11,"madinah",553],[63,"Al-Munafiqun","The Hypocrites",11,"madinah",554],[64,"At-Taghabun","The Mutual Disillusion",18,"madinah",556],[65,"At-Talaq","The Divorce",12,"madinah",558],[66,"At-Tahrim","The Prohibition",12,"madinah",560],[67,"Al-Mulk","The Sovereignty",30,"makkah",562],[68,"Al-Qalam","The Pen",52,"makkah",564],[69,"Al-Haqqah","The Reality",52,"makkah",566],[70,"Al-Ma'arij","The Ascending Stairways",44,"makkah",568],[71,"Nuh","Noah",28,"makkah",570],[72,"Al-Jinn","The Jinn",28,"makkah",572],[73,"Al-Muzzammil","The Enshrouded One",20,"makkah",574],[74,"Al-Muddaththir","The Cloaked One",56,"makkah",575],[75,"Al-Qiyamah","The Resurrection",40,"makkah",577],[76,"Al-Insan","The Man",31,"madinah",578],[77,"Al-Mursalat","The Emissaries",50,"makkah",580],[78,"An-Naba","The Tidings",40,"makkah",582],[79,"An-Nazi'at","Those who drag forth",46,"makkah",583],[80,"'Abasa","He Frowned",42,"makkah",585],[81,"At-Takwir","The Overthrowing",29,"makkah",586],[82,"Al-Infitar","The Cleaving",19,"makkah",587],[83,"Al-Mutaffifin","The Defrauding",36,"makkah",587],[84,"Al-Inshiqaq","The Sundering",25,"makkah",589],[85,"Al-Buruj","The Mansions of the Stars",22,"makkah",590],[86,"At-Tariq","The Nightcommer",17,"makkah",591],[87,"Al-A'la","The Most High",19,"makkah",591],[88,"Al-Ghashiyah","The Overwhelming",26,"makkah",592],[89,"Al-Fajr","The Dawn",30,"makkah",593],[90,"Al-Balad","The City",20,"makkah",594],[91,"Ash-Shams","The Sun",15,"makkah",595],[92,"Al-Layl","The Night",21,"makkah",595],[93,"Ad-Duhaa","The Morning Hours",11,"makkah",596],[94,"Ash-Sharh","The Relief",8,"makkah",596],[95,"At-Tin","The Fig",8,"makkah",597],[96,"Al-'Alaq","The Clot",19,"makkah",597],[97,"Al-Qadr","The Power",5,"makkah",598],[98,"Al-Bayyinah","The Clear Proof",8,"madinah",598],[99,"Az-Zalzalah","The Earthquake",8,"madinah",599],[100,"Al-'Adiyat","The Courser",11,"makkah",599],[101,"Al-Qari'ah","The Calamity",11,"makkah",600],[102,"At-Takathur","The Rivalry in world increase",8,"makkah",600],[103,"Al-'Asr","The Declining Day",3,"makkah",601],[104,"Al-Humazah","The Traducer",9,"makkah",601],[105,"Al-Fil","The Elephant",5,"makkah",601],[106,"Quraysh","Quraysh",4,"makkah",602],[107,"Al-Ma'un","The Small kindnesses",7,"makkah",602],[108,"Al-Kawthar","The Abundance",3,"makkah",602],[109,"Al-Kafirun","The Disbelievers",6,"makkah",603],[110,"An-Nasr","The Divine Support",3,"madinah",603],[111,"Al-Masad","The Palm Fiber",5,"makkah",603],[112,"Al-Ikhlas","The Sincerity",4,"makkah",604],[113,"Al-Falaq","The Daybreak",5,"makkah",604],[114,"An-Nas","Mankind",6,"makkah",604]];
 const CH=Object.fromEntries(CHAPTERS.map(r=>[r[0],r]));
@@ -2065,7 +2056,7 @@ function renderHome(){
   else if(last!=null&&E[+last]){const e=E[+last];c.href='#at-'+last;$('contT').textContent=`تابع: سورة ${NAMES_AR[e.c]}`;$('contS').textContent=`الآية ${AR_DIGITS(e.v)} · الجزء ${AR_DIGITS(e.jz)} · صفحة ${AR_DIGITS(e.page)}`;c.classList.add('show')}else c.classList.remove('show');
 }
 $('q').addEventListener('input',renderHome);
-$('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const a=document.querySelector('#home a.card[href], .home a.card[href], a.card[href]');if(a){e.preventDefault();$('q').blur();location.hash=a.getAttribute('href')}});
+$('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const a=$('grid').querySelector('a.card[href]');if(a){e.preventDefault();$('q').blur();location.hash=a.getAttribute('href')}});
 function openJuz(j){
   const {s,a,b}=juzInfo(j);
   $('shT').textContent=`الجزء ${AR_DIGITS(j)}`;$('shS').textContent=`${NAMES_AR[a.c]} ${AR_DIGITS(a.v)} — ${NAMES_AR[b.c]} ${AR_DIGITS(b.v)}`;
@@ -2481,13 +2472,14 @@ function startSpeech(){
     rec.onstart=()=>setTimeout(()=>{if(recOn)speechOk()},4000);
     rec.onresult=e=>{speechOk();const ws=[];let lastFinal=true;for(let i=0;i<e.results.length;i++){ws.push(...e.results[i][0].transcript.trim().split(/\s+/).filter(Boolean));lastFinal=e.results[i].isFinal}onSpeech(ws,lastFinal)};
     rec.onerror=e=>{speechOk();if(['not-allowed','service-not-allowed','audio-capture','language-not-supported'].includes(e.error)){speechBroken=true;speechOn=false}};
-    rec.onend=()=>{recOn=false;speechOk();if(listening&&!speechBroken)setTimeout(startSpeech,120)};
-    rec.start();recOn=true;speechOn=true;
+    // it restarts itself after each stop; if it keeps stopping straight away (no speech, an error), wait longer each time
+    rec.onend=()=>{recOn=false;speechOk();if(!listening||speechBroken)return;const quick=performance.now()-recAt<1500;recBack=quick?Math.min(3000,recBack*2||240):120;setTimeout(startSpeech,recBack)};
+    rec.start();recOn=true;speechOn=true;recAt=performance.now();
   }catch(e){speechOk();speechBroken=true;speechOn=false}
 }
 function stopSpeech(){try{if(rec){rec.onend=null;rec.abort()}}catch(e){}recOn=false;rec=null;speechOn=false;speechOk()}
 // words heard so far in this recognition session; the last one may still be half spoken unless final
-let spLastW=null,spEarly=null,spEarlyN=0;   // spEarly: a word the phone showed from its first letters, still waiting for the rest
+let spLastW=null,spEarly=null,recAt=0,recBack=120;   // spEarly: a word the phone showed from its first letters, still waiting for the rest
 function onSpeech(ws,lastFinal){
   if(cur==null||done)return;
   const lim=lastFinal?ws.length:ws.length-1;
@@ -2515,7 +2507,7 @@ function onSpeech(ws,lastFinal){
       speechDone=k+1;speechHits++;if(interim)bothHits++;accept(pos,pos+1);progressAt=segLen;continue}
     // the newest word: its first three letters already match the word expected -> green now, the same rule the Quran model uses
     if(interim&&EARLY&&!spEarly&&k===ws.length-1&&L&&errorAt===null&&E[pos]&&E[pos].L){const x=E[pos].L;
-      if(L.length>=Math.min(3,x.length-1)&&L.length>=2&&L.length<x.length&&x.startsWith(L)){const j=pos;cancelFail();accept(j,j+1);E[j].early=true;spEarly={k,j};spEarlyN++;speechHits++;progressAt=segLen}}
+      if(L.length>=Math.min(3,x.length-1)&&L.length>=2&&L.length<x.length&&x.startsWith(L)){const j=pos;cancelFail();accept(j,j+1);E[j].early=true;spEarly={k,j};speechHits++;progressAt=segLen}}
     if(interim)break;
     speechDone=k+1;
     if(L&&errorAt===pos&&sameWord(L,pos+1)&&k+1<lim&&sameWord(letters(ws[k+1]),pos+2)){skips++;speechDone=k+2;accept(pos+1,pos+3);k++}
@@ -2618,7 +2610,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798892544';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798892674';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
