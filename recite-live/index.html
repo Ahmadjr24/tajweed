@@ -131,6 +131,23 @@ body.reading #reader{display:block}
 #mkTc button{width:40px;height:40px;border-radius:50%;border:2px solid transparent;background:var(--card2);color:var(--ink);display:grid;place-items:center;padding:0}
 #mkTc button i,.wb .wb-tc button i{display:block;width:18px;height:4px;border-radius:2px;background:currentColor}
 #mkTc button.on{border-color:var(--ink)}
+/* word meanings (gharib al-Quran) */
+.wm{display:none;margin:-4px 0 14px;padding:11px 14px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.wm.on{display:block}
+.wm .wm-h{font-size:12.5px;color:var(--dim);margin-bottom:4px}
+.wm p{margin:0 0 6px;font-size:16.5px;line-height:1.75}
+.wm small{display:block;color:var(--dim);font-size:11.5px;margin:-2px 0 8px}
+.wm small:last-child{margin-bottom:0}
+.wm-list{display:flex;flex-direction:column;gap:10px}
+.wm-list div{padding-bottom:10px;border-bottom:1px solid var(--line)}.wm-list div:last-child{border:0;padding:0}
+.wm-list b{color:var(--acc);font-family:'Amiri',serif;font-size:19px;font-weight:700}
+.wm-list span{display:block;line-height:1.8}
+.wb-mean{display:block;text-align:start;max-width:min(360px,calc(100vw - 20px));padding:9px 13px;border-radius:16px;background:var(--card);border:1px solid var(--line);box-shadow:0 12px 34px rgba(0,0,0,.24);color:var(--ink);font:inherit;font-size:15px;line-height:1.6;cursor:pointer}
+.wb .wb-mean{width:auto;height:auto;border-radius:16px;display:block;background:var(--card);font-size:15px;padding:9px 13px;max-width:none}
+.wb .wb-mean:active{transform:scale(.98)}
+.wb-mean[hidden],.wb .wb-mean[hidden]{display:none}
+.wb-mean b{font-family:'Amiri',serif;color:var(--acc);font-size:17px;margin-inline-end:6px}
+.wb-mean span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 /* the bubble that pops out of a held word */
 .wb{position:fixed;z-index:30;left:0;top:0;visibility:hidden;pointer-events:none;transform-origin:var(--ox,50%) var(--oy,100%);transform:scale(.55);opacity:0;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .16s,visibility 0s .3s}
 .wb.show{visibility:visible;pointer-events:auto;transform:none;opacity:1;transition:transform .34s cubic-bezier(.34,1.56,.64,1),opacity .14s}
@@ -569,6 +586,7 @@ html.light .w.peek,html.light .hide .w.peek{color:#9a6a00!important;background:r
   <div class="sheet-in">
     <div class="sheet-h"><div><h2 id="mkT">الكلمة</h2><small id="mkS"></small></div><div class="mk-nav" id="mkNav" style="display:none"><button id="mkPrev" aria-label="الآية السابقة"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button><button id="mkNext" aria-label="الآية التالية"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button></div><button class="x" id="mkX" aria-label="إغلاق">✕</button></div>
     <div class="mk-word" id="mkW"></div>
+    <div class="wm" id="mkMean"></div>
     <div class="ay-act" id="ayAct">
       <button id="bmB" aria-pressed="false"><span class="burst"><i style="--r:0deg"></i><i style="--r:45deg"></i><i style="--r:90deg"></i><i style="--r:135deg"></i><i style="--r:180deg"></i><i style="--r:225deg"></i><i style="--r:270deg"></i><i style="--r:315deg"></i></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span id="bmL">حفظ</span></button>
       <button id="cpB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.5A2.5 2.5 0 0 0 13.5 3h-7A2.5 2.5 0 0 0 4 5.5v9A2.5 2.5 0 0 0 6.5 17H8"/></svg>نسخ</button>
@@ -576,7 +594,7 @@ html.light .w.peek,html.light .hide .w.peek{color:#9a6a00!important;background:r
     </div>
     <div class="tf" id="tf">
       <div class="mk-lbl">التفسير</div>
-      <div class="tf-chips" id="tfC"><button data-t="m">الميسّر</button><button data-t="s">السعدي</button><button data-t="k">ابن كثير</button></div>
+      <div class="tf-chips" id="tfC"><button data-t="m">الميسّر</button><button data-t="s">السعدي</button><button data-t="k">ابن كثير</button><button data-t="w">معاني الكلمات</button></div>
       <div class="tf-txt" id="tfT"></div>
     </div>
     <div class="mk-row"><button id="mkBad">✕ خطأ</button><button id="mkOk">✓ صحيحة</button></div>
@@ -726,7 +744,7 @@ html.light .ghost.hint{color:#9a6a00!important}
     <div class="rib-grid" id="ribG"></div>
   </div>
 </div>
-<div class="wb" id="wb" role="dialog" aria-label="تظليل الكلمة"><div class="wb-in">
+<div class="wb" id="wb" role="dialog" aria-label="تظليل الكلمة"><button class="wb-mean" id="wbM" hidden></button><div class="wb-in">
   <button data-c="" aria-label="بلا لون" class="wb-no">⌀</button>
   <button data-c="y" aria-label="أصفر" style="--c:#ffd60a"></button>
   <button data-c="g" aria-label="أخضر" style="--c:#34c759"></button>
@@ -1515,14 +1533,14 @@ function openAyahMark(ai){
   $('mkT').textContent='الآية';$('mkS').textContent=`سورة ${NAMES_AR[a.c]} · الآية ${AR_DIGITS(a.v)}`;
   $('mkW').textContent=E.slice(a.first,to).map(x=>x.u).join(' ');$('mkW').classList.add('ayah');
   document.querySelector('.mk-row').style.display='none';$('mkN').placeholder='اكتب ملاحظتك على الآية…';
-  $('tf').classList.add('on');$('ayAct').classList.add('on');bmSync();$('mkNav').style.display='';$('mkPrev').disabled=ai<=0;$('mkNext').disabled=ai>=AYAH.length-1;tfShow(ai);
+  $('tf').classList.add('on');$('ayAct').classList.add('on');bmSync();$('mkMean').classList.remove('on');$('mkMean').dataset.i='';$('mkNav').style.display='';$('mkPrev').disabled=ai<=0;$('mkNext').disabled=ai>=AYAH.length-1;tfShow(ai);
   $('mkN').value=m.n||'';mkSync();$('mk').classList.add('show');window.__mkOpenAt=performance.now();
 }
 function openMark(i){
   mkI=i;mkK=i;const e=E[i],m=MARKS[i]||{};
   $('ayAct').classList.remove('on');
   $('mkT').textContent='الكلمة';$('mkW').classList.remove('ayah');$('tf').classList.remove('on');$('mkNav').style.display='none';document.querySelector('.mk-row').style.display='';$('mkN').placeholder='اكتب معنى الكلمة أو ملاحظة…';
-  $('mkW').textContent=e.u;
+  $('mkW').textContent=e.u;showWordMeaning(i,$('mkMean'),false);
   $('mkS').textContent=`سورة ${NAMES_AR[e.c]} · الآية ${AR_DIGITS(e.v)}`;
   $('mkN').value=m.n||'';mkSync();
   $('mk').classList.add('show');window.__mkOpenAt=performance.now();
@@ -1604,18 +1622,20 @@ function ribHome(){const box=$('homeRibs'),list=RIB.filter(r=>RIBS[r[0]]).sort((
 /* ---------- Word bubble: hold a word, the colours pop out right there ---------- */
 let wbI=-1,wbAt=0;
 function openBubble(i){const el=$('w'+i);if(!el){openMark(i);return}
-  mkI=i;mkK=i;wbI=i;wbAt=performance.now();const wb=$('wb');wbSync();
+  mkI=i;mkK=i;wbI=i;wbAt=performance.now();const wb=$('wb');wbSync();$('wbM').hidden=true;
   wb.classList.remove('show','below');wb.style.left='0px';wb.style.top='0px';
   const r=el.getBoundingClientRect(),bw=wb.offsetWidth,bh=wb.offsetHeight,W=innerWidth,top0=70;
   const cx=r.left+r.width/2,x=Math.max(8,Math.min(W-8-bw,cx-bw/2));let y=r.top-bh-10,below=false;
   if(y<top0){y=r.bottom+10;below=true}
   wb.classList.toggle('below',below);wb.style.left=x+'px';wb.style.top=y+'px';
   const ax=Math.max(18,Math.min(bw-18,cx-x));wb.style.setProperty('--ax',ax+'px');wb.style.setProperty('--ox',ax+'px');wb.style.setProperty('--oy',below?'0%':'100%');
-  requestAnimationFrame(()=>wb.classList.add('show'))}
+  requestAnimationFrame(()=>wb.classList.add('show'));
+  // the meaning appears above the colours once it is looked up; the bubble then grows upward
+  showWordMeaning(i,$('wbM'),true).then(()=>{if(wbI!==i||$('wbM').hidden)return;const r2=el.getBoundingClientRect(),bh2=wb.offsetHeight;if(!wb.classList.contains('below')){let y2=r2.top-bh2-10;if(y2<70){y2=r2.bottom+10;wb.classList.add('below');wb.style.setProperty('--oy','0%')}wb.style.top=y2+'px'}})}
 function wbSync(){const m=MARKS[wbI]||{};$('wb').querySelectorAll('button[data-t]').forEach(b=>b.classList.toggle('on',(m.t||'')===b.dataset.t));$('wb').querySelectorAll('button[data-c]').forEach(b=>b.classList.toggle('on',(m.c||'')===b.dataset.c));$('wb').querySelector('[data-d]').classList.toggle('on',!!m.d)}
 function closeBubble(){$('wb').classList.remove('show');wbI=-1}
 $('wb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||wbI<0)return;e.stopPropagation();mkI=wbI;mkK=wbI;
-  if(b.hasAttribute('data-more')){const i=wbI;closeBubble();openMark(i);return}
+  if(b.hasAttribute('data-more')||b.id==='wbM'){const i=wbI;closeBubble();openMark(i);return}
   if(b.hasAttribute('data-d')){const on=!(MARKS[wbI]&&MARKS[wbI].d);setMark('d',on?1:0);wbSync();if(on){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}return}
   if(b.hasAttribute('data-t')){setMark('t',b.dataset.t);wbSync();setTimeout(closeBubble,260);return}
   setMark('c',b.dataset.c);wbSync();setTimeout(closeBubble,260)});
@@ -1666,10 +1686,29 @@ async function tfGet(t,ai){
   const j=await r.json(),vs=Object.keys(j.tafsir.verses||{}).map(k=>+k.split(':')[1]).sort((x,y)=>x-y);
   return tfMem[key]={txt:tfClean(j.tafsir.text||''),from:vs[0]||a.v,to:vs[vs.length-1]||a.v};
 }
+/* ---------- Word meanings: the books of gharib al-Quran (as-Siraj, then Makhlouf's Kalimat al-Quran) ---------- */
+let MEAN=null,MEANp=null;
+function loadMean(){if(MEAN)return Promise.resolve(MEAN);if(!MEANp)MEANp=fetch('data/meanings.json').then(r=>r.json()).then(j=>MEAN=j).catch(()=>{MEANp=null;return null});return MEANp}
+const wEq=(a,b)=>a===b||(a.length>=3&&b.length>=3&&(a.length>=4||b.length>=4)&&lev(a,b)<=1);
+// where each explained phrase sits in the ayah: [{from,to,txt,mean,book}]
+function ayahMeanings(ai){if(!MEAN)return [];const a=AYAH[ai],to=ai+1<AYAH.length?AYAH[ai+1].first:N,L=MEAN.a[a.c+':'+a.v]||[],out=[];
+  for(const [txt,mean,book] of L){const tk=txt.split(' ').map(letters).filter(Boolean);if(!tk.length)continue;let at=-1;
+    for(let k=a.first;k+tk.length<=to&&at<0;k++){let ok=true;for(let t=0;t<tk.length;t++)if(!wEq(tk[t],E[k+t].L||'')){ok=false;break}if(ok)at=k}
+    out.push({from:at,to:at<0?-1:at+tk.length,txt,mean,book})}
+  return out}
+function wordMeanings(i){const e=E[i];return ayahMeanings(e.ai).filter(m=>m.from<=i&&i<m.to).sort((x,y)=>x.book-y.book)}
+async function showWordMeaning(i,box,short){const m0=box.dataset.i=String(i);box.classList.remove('on');box.hidden=true;await loadMean();if(box.dataset.i!==m0)return;
+  const ms=wordMeanings(i);if(!ms.length){box.innerHTML='';return}
+  if(short){box.innerHTML=`<b>${esc(ms[0].txt)}</b><span>${esc(ms[0].mean)}</span>`;box.hidden=false;return}
+  box.innerHTML='<div class="wm-h">معنى الكلمة</div>'+ms.map(m=>`<p>${letters(m.txt)!==E[i].L?`<b style="font-family:Amiri,serif;color:var(--acc)">${esc(m.txt)}: </b>`:''}${esc(m.mean)}</p><small>${esc(MEAN.books[m.book].split(' — ')[0])}</small>`).join('');box.classList.add('on');box.hidden=false}
 async function tfShow(ai){
   tfAi=ai;const box=$('tfT'),t=tfSel;
   $('tfC').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   box.className='tf-txt load';box.innerHTML='<i class="sk" style="width:96%"></i><i class="sk" style="width:88%"></i><i class="sk" style="width:93%"></i><i class="sk" style="width:58%"></i>';
+  if(t==='w'){await loadMean();if(tfAi!==ai||tfSel!==t)return;
+    const ms=ayahMeanings(ai);let best=ms.filter(m=>m.book===0);if(!best.length)best=ms;box.className='tf-txt in';
+    box.innerHTML=best.length?'<div class="wm-list">'+best.sort((x,y)=>(x.from<0?1e9:x.from)-(y.from<0?1e9:y.from)).map(m=>`<div><b>${esc(m.txt)}</b><span>${esc(m.mean)}</span></div>`).join('')+`</div><small style="display:block;color:var(--dim);margin-top:12px;font-size:11.5px">${esc(MEAN.books[best[0].book])} · عبر الموسوعة القرآنية</small>`
+      :'ما في كلمات غريبة مشروحة في هالآية.';box.scrollTop=0;return}
   try{
     const r=await tfGet(t,ai);if(tfAi!==ai||tfSel!==t)return;
     box.className='tf-txt in';box.innerHTML='';
@@ -2670,7 +2709,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798919165';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798919656';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
