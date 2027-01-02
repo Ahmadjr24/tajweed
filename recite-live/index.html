@@ -2277,7 +2277,7 @@ function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal
 let segId=0;
 // Live listening: the streaming Quran model runs on the newest audio (with ~2.5 s of confirmed speech before it as context).
 let progressAt=0,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0,confEnd=0;
-const QP=new URLSearchParams(location.search),LIVEW=+(QP.get('livew')||5),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||8),EARLY=!QP.has('noearly');   // show a word as soon as its first 3 letters are heard (rolled back if it turns out wrong)
+const QP=new URLSearchParams(location.search),LIVEW=+(QP.get('livew')||4),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||8),EARLY=!QP.has('noearly');   // show a word as soon as its first 3 letters are heard (rolled back if it turns out wrong)
 function sendLive(){
   const all=concat(seg,segLen);
   if(segLen-ctcFrom>LIVEW*SR)ctcFrom=segLen-Math.round(LIVEW*SR);   // a live check re-reads at most a few seconds: keeps each check quick
@@ -2653,7 +2653,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798901822';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798903005';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
