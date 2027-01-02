@@ -1703,7 +1703,7 @@ function openAt(i){
   if(listening)stopListening();
   cur=E[i].c;
   for(let x=0;x<N;x++){if(E[x].state||E[x].errs||E[x].early||E[x].hinted||E[x].heardAs||E[x].skip){E[x].state='';E[x].errs=0;E[x].early=false;E[x].hinted=false;E[x].heardAs='';E[x].skip=false}}
-  cancelFail();pos=i;errorAt=null;done=false;segStart=i;speechDone=0;sess={c:cur,from:i,t0:null};closeRes();
+  cancelFail();pos=i;errorAt=null;done=false;segStart=i;speechDone=0;spEarly=null;sess={c:cur,from:i,t0:null};closeRes();
   segId++;staleSeg=segId;pendingFinal=null;
   // keep the drawn pages (a cleared page next to the reader would stay empty until reached): just repaint the word colours
   for(const q of drawn){const r=pageWords(q);if(r)paint(r[0],r[1])}
@@ -1930,7 +1930,7 @@ const thud=()=>tone([[330,1],[247,.6]],0.5,0.35);
 function softReset(){
   segId++;seg=[];segLen=0;speaking=false;silentMs=0;pre=[];preLen=0;ctcFrom=0;ctcSeen={};confEnd=0;pendingFinal=null;progressAt=0;lastWin=null;
   
-  if(listening&&speechOn){stopSpeech();startSpeech()}else speechDone=0;
+  if(listening&&speechOn){stopSpeech();startSpeech()}else{speechDone=0;spEarly=null}
 }
 function openQ(){
   const q=T.qs[T.qi];cur=q.c;clearTimeout(T.advT);
@@ -2472,7 +2472,7 @@ function startSpeech(){
   if(speechBroken||speechPaused||recOn||!listening)return;
   try{
     rec=new SRC();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;
-    speechDone=0;
+    speechDone=0;spEarly=null;
     try{SS&&SS.setItem('speech-try',String(Date.now()))}catch(e){}
     rec.onstart=()=>setTimeout(()=>{if(recOn)speechOk()},4000);
     rec.onresult=e=>{speechOk();const ws=[];let lastFinal=true;for(let i=0;i<e.results.length;i++){ws.push(...e.results[i][0].transcript.trim().split(/\s+/).filter(Boolean));lastFinal=e.results[i].isFinal}onSpeech(ws,lastFinal)};
@@ -2483,10 +2483,16 @@ function startSpeech(){
 }
 function stopSpeech(){try{if(rec){rec.onend=null;rec.abort()}}catch(e){}recOn=false;rec=null;speechOn=false;speechOk()}
 // words heard so far in this recognition session; the last one may still be half spoken unless final
-let spLastW=null;
+let spLastW=null,spEarly=null,spEarlyN=0;   // spEarly: a word the phone showed from its first letters, still waiting for the rest
 function onSpeech(ws,lastFinal){
   if(cur==null||done)return;
   const lim=lastFinal?ws.length:ws.length-1;
+  // a word shown early from the phone's first letters: confirm it when the phone hears it whole, take it back if the phone hears something else
+  if(spEarly){const {k,j}=spEarly,L=k<ws.length?letters(ws[k]):'',x=E[j].L||'';
+    if(!E[j].early||E[j].state!=='ok'){spEarly=null;if(E[j].state==='ok')speechDone=Math.max(speechDone,k+1)}
+    else if(L&&sameWord(L,j)){E[j].early=false;speechDone=Math.max(speechDone,k+1);spEarly=null}
+    else if(L&&x.startsWith(L)&&!(lastFinal&&k<lim)){}
+    else if(L||lastFinal){spEarly=null;if(pos===j+1&&!ctcSupports(j)){E[j].early=false;E[j].state='';pos=j;paint(j,j+1);rollN++}}}
   for(let k=speechDone;k<ws.length;k++){
     if(pos>=surahEnd[cur])break;
     const L=letters(ws[k]),interim=k>=lim;
@@ -2503,6 +2509,9 @@ function onSpeech(ws,lastFinal){
         if(!interim||steady){cancelFail();speechDone=k+1;speechHits++;accept(pos,pos+1);progressAt=segLen;continue}
         pendSp={j:pos,t:performance.now()};break}
       speechDone=k+1;speechHits++;if(interim)bothHits++;accept(pos,pos+1);progressAt=segLen;continue}
+    // the newest word: its first three letters already match the word expected -> green now, the same rule the Quran model uses
+    if(interim&&EARLY&&!spEarly&&k===ws.length-1&&L&&errorAt===null&&E[pos]&&E[pos].L){const x=E[pos].L;
+      if(L.length>=Math.min(3,x.length-1)&&L.length>=2&&L.length<x.length&&x.startsWith(L)){const j=pos;cancelFail();accept(j,j+1);E[j].early=true;spEarly={k,j};spEarlyN++;speechHits++;progressAt=segLen}}
     if(interim)break;
     speechDone=k+1;
     if(L&&errorAt===pos&&sameWord(L,pos+1)&&k+1<lim&&sameWord(letters(ws[k+1]),pos+2)){skips++;speechDone=k+2;accept(pos+1,pos+3);k++}
@@ -2605,7 +2614,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798891432';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798892089';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
