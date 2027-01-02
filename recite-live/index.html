@@ -384,11 +384,9 @@ body.reading .tabbar .glow i,body.imm .tabbar .glow i{animation:none}
 .w.had{box-shadow:inset 0 -2px 0 rgba(255,69,58,.75)}
 .w.mk-err{color:var(--err)}.hide .w.mk-err{color:transparent}.hide .w.ok.mk-err,.hide .w.err.mk-err{color:var(--err)}
 .w.hl-y{background:rgba(255,214,10,.22)}.w.hl-g{background:rgba(52,199,89,.22)}.w.hl-b{background:rgba(10,132,255,.25)}.w.hl-p{background:rgba(191,90,242,.25)}.w.hl-o{background:rgba(255,159,10,.25)}
-.w.dv::before{content:"";position:absolute;left:-.2em;top:.12em;bottom:.02em;width:2.5px;border-radius:2px;background:var(--dvc,var(--ink));opacity:.85;pointer-events:none}
-.w.dv.hl-y{--dvc:#d4a800}.w.dv.hl-g{--dvc:#28a745}.w.dv.hl-b{--dvc:#0a84ff}.w.dv.hl-p{--dvc:#bf5af2}.w.dv.hl-o{--dvc:#ff9f0a}
-html.flow .book .page>.ln .w.dv{margin-left:.32em}
+.w.dv::before{content:"";position:absolute;left:-.2em;top:.02em;width:7px;height:7px;border-radius:50%;background:#e5322d;box-shadow:0 0 0 1.5px var(--bg);pointer-events:none}
 #mkSw .dvb{display:grid;place-items:center;background:var(--card2)}
-#mkSw .dvb i{width:3px;height:22px;border-radius:2px;background:var(--dvc,var(--ink))}
+#mkSw .dvb i{width:12px;height:12px;border-radius:50%;background:#e5322d}
 #mkSw .dvb.pop i{animation:likePop .45s cubic-bezier(.34,1.56,.64,1)}
 .w.note::after{content:"";position:absolute;top:.1em;left:-.05em;width:6px;height:6px;border-radius:50%;background:var(--acc)}
 .w.press{background:rgba(255,255,255,.1)}
@@ -564,7 +562,7 @@ html.light .w.peek,html.light .hide .w.peek{color:#9a6a00!important;background:r
       <button data-c="b" aria-label="أزرق" style="background:#0a84ff"></button>
       <button data-c="p" aria-label="بنفسجي" style="background:#bf5af2"></button>
       <button data-c="o" aria-label="برتقالي" style="background:#ff9f0a"></button>
-      <button class="dvb" id="mkDv" aria-label="فاصل: موضوع جديد بعد هذه الكلمة" aria-pressed="false"><i></i></button>
+      <button class="dvb" id="mkDv" aria-label="نقطة: موضوع جديد من هذه الكلمة" aria-pressed="false"><i></i></button>
     </div>
     <div class="mk-lbl">ملاحظة<span class="saved" id="mkSv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>حُفظت</span></div>
     <textarea class="mk-note" id="mkN" placeholder="اكتب معنى الكلمة أو ملاحظة…"></textarea>
@@ -1492,12 +1490,11 @@ function openMark(i){
   $('mk').classList.add('show');window.__mkOpenAt=performance.now();
 }
 function isWrong(i){return !!((MARKS[i]&&MARKS[i].e)||E[i].state==='err'||E[i].errs>0)}
-const DVC={y:'#d4a800',g:'#28a745',b:'#0a84ff',p:'#bf5af2',o:'#ff9f0a'};
 function mkSync(){
   const m=MARKS[mkK]||{};
   if(mkI>=0){const bad=isWrong(mkI);$('mkBad').classList.toggle('on',bad);$('mkOk').classList.toggle('on',!bad&&E[mkI].state==='ok')}
   $('mkSw').querySelectorAll('button[data-c]').forEach(b=>b.classList.toggle('on',(m.c||'')===b.dataset.c));
-  const dv=$('mkDv');dv.style.display=mkI>=0?'':'none';dv.classList.toggle('on',!!m.d);dv.setAttribute('aria-pressed',String(!!m.d));dv.style.setProperty('--dvc',DVC[m.c]||'var(--ink)');
+  const dv=$('mkDv');dv.style.display=mkI>=0?'':'none';dv.classList.toggle('on',!!m.d);dv.setAttribute('aria-pressed',String(!!m.d));
 }
 function setMark(k,v){
   const m=MARKS[mkK]||{};if(v)m[k]=v;else delete m[k];
@@ -1512,7 +1509,7 @@ $('mkOk').onclick=()=>{
   mkSync();
 };
 $('mkSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='mkDv'){if(mkI<0)return;const on=!(MARKS[mkI]&&MARKS[mkI].d);setMark('d',on?1:0);mkSync();if(on){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}gtoast(on?'وُضع فاصل بعد الكلمة':'أُزيل الفاصل',on);return}
+  if(b.id==='mkDv'){if(mkI<0)return;const on=!(MARKS[mkI]&&MARKS[mkI].d);setMark('d',on?1:0);mkSync();if(on){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}gtoast(on?'وُضعت نقطة على الكلمة':'أُزيلت النقطة',on);return}
   setMark('c',b.dataset.c);mkSync()};
 let svT=0;
 $('mkN').oninput=()=>{setMark('n',$('mkN').value.trim());const sv=$('mkSv');sv.classList.remove('on');clearTimeout(svT);svT=setTimeout(()=>{void sv.offsetWidth;sv.classList.add('on');svT=setTimeout(()=>sv.classList.remove('on'),1600)},650)};
@@ -2610,7 +2607,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798892674';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798893227';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
