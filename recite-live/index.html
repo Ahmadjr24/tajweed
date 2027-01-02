@@ -2333,7 +2333,7 @@ function pump(){if(!busy&&ready&&pendingFinal){const f=pendingFinal;pendingFinal
 let segId=0;
 // Live listening: the streaming Quran model runs on the newest audio (with ~2.5 s of confirmed speech before it as context).
 let progressAt=0,ctcFrom=0,ctcSeen={},ctcMs=[],ctcRuns=0,confEnd=0;
-const QP=new URLSearchParams(location.search),LIVEW=+(QP.get('livew')||4),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||8),EARLY=!QP.has('noearly');   // show a word as soon as its first 3 letters are heard (rolled back if it turns out wrong)
+const QP=new URLSearchParams(location.search),LIVEW=+(QP.get('livew')||4),CTX=+(QP.get('ctx')||1.0),STAB=+(QP.get('stab')||0.1),FCTX=+(QP.get('fctx')||8),EARLY=!QP.has('noearly'),FAST=!QP.has('nofast');   // show a word as soon as its first 3 letters are heard (rolled back if it turns out wrong)
 function sendLive(){
   const all=concat(seg,segLen);
   if(segLen-ctcFrom>LIVEW*SR)ctcFrom=segLen-Math.round(LIVEW*SR);   // a live check re-reads at most a few seconds: keeps each check quick
@@ -2435,7 +2435,8 @@ function onCtc(m){
         if(E[j].early){if(earlySeen[j]==null)earlySeen[j]=now;if(fin||now-earlySeen[j]>=STAB){E[j].early=false;delete earlySeen[j];confB=Math.max(confB,b)}}
         continue}
       // the newest word, still being said: show it now if it is long enough to be sure, else wait a moment
-      if(!stable(i)){stopI=i;break}
+      // heard once only: the next word may still show at once (early, taken back if the next check disagrees); nothing after it
+      if(!stable(i)){if(FAST&&EARLY&&j===pos&&errorAt===null&&E[j].R.length>=3&&eqW(ws[i][0],E[j].R)){early.push(j);earlySeen[j]=now;upto=j+1;last=j}stopI=i;break}
       if(!fin&&speechHas(j)){bothHits++}
       else if(!fin){if(EARLY&&E[j].R.length>=3){early.push(j);earlySeen[j]=now}else{if(ctcSeen[j]==null)ctcSeen[j]=now;if(now-ctcSeen[j]<STAB){stopI=i;break}}}
       upto=j+1;last=j;if(fin)confB=Math.max(confB,b);
@@ -2454,7 +2455,7 @@ function onCtc(m){
     j+=two?2:1;i++}}
   // the word being said now: its first letters already match the expected word -> show it straight away
   if(!top&&ws.length)top={i:ws.length-1,j:pos};   // nothing matched (misheard context): judge the newest word alone
-  if(EARLY&&top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])&&stable(top.i)){
+  if(EARLY&&top&&top.j===pos&&pos<end&&errorAt===null&&!done&&top.i===ws.length-1&&!isDone(top.i,ws[top.i][2])&&(FAST||stable(top.i))){
     const h=ws[top.i][0],x=E[pos].R;
     if(h.length>=Math.min(3,x.length-1)&&h.length>=2&&h.length<x.length&&x.startsWith(h)){const j=pos;accept(j,j+1);E[j].early=true;earlyN++;if(same)progressAt=segLen;restFrom=ws.length}
   }
@@ -2709,7 +2710,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798919656';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798920478';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
