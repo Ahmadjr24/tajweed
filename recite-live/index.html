@@ -702,7 +702,6 @@ html.light{--tj1:#a39d91;--tj3:#a8102e;--tj4:#e57a10;--tj5:#b8890e;--tj6:#16935a
 .badge.part{background:rgba(255,214,10,.16);color:#d9a400}
 #lbl{white-space:normal;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 html.light .ghost.hint{color:#9a6a00!important}
-.w.rep{color:var(--acc)}
 .w.tjsel{background:color-mix(in srgb,var(--acc) 16%,transparent);border-radius:8px}
 </style>
 <div id="qtoast" role="status"><div class="big"></div><small></small></div>
@@ -2449,7 +2448,7 @@ function onCtc(m){
         if(got>=1&&got<=4&&r0<a0&&repJ[0]>=r0+got){let same=true;for(let t=0;t<got;t++)if(E[a0+t].R!==E[r0+t].R)same=false;
           if(same){for(let x=a0;x<pos;x++){E[x].state='';E[x].early=false}if(failAt>=0)cancelFail();if(errorAt!==null&&errorAt<a0+got+1){errorAt=null}pos=a0;paint(a0,a0+got+1);rollN++}}}
       if(rep.size){if(failAt===pos&&rep.size>=ws.length-restFrom)cancelFail();
-        for(const k of repJ){const el=$('w'+k);if(el&&!el.classList.contains('rep')){el.classList.add('rep');setTimeout(()=>el.classList.remove('rep'),900)}}
+        // (no colour for heard-again words: the model's window often re-hears words just said, and a flash there only confuses)
         // the window can move past a repeat heard whole, as it does past confirmed words
         for(const [a,b] of strong)for(let i=a;i<=b;i++)if(isDone(i,ws[i][2])&&stable(i))repB=Math.max(repB,ws[i][2])}
     }
@@ -2654,7 +2653,7 @@ micBtn.onclick=()=>listening?stopListening():startListening();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopListening()});
 
 /* ---------- Start ---------- */
-(function(){const V='1798893365';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
+(function(){const V='1798901822';try{if(sessionStorage.getItem('vtry')===V)return}catch(e){}
   fetch('version.txt?'+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{t=t&&t.trim();if(!t||t===V)return;
     try{sessionStorage.setItem('vtry',V)}catch(e){}
     fetch(location.pathname,{cache:'reload'}).catch(()=>{}).then(()=>location.reload())}).catch(()=>{})})();
